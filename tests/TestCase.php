@@ -6,9 +6,17 @@ namespace Zairakai\LaravelEloquent\Tests;
 
 use Orchestra\Testbench\TestCase as Orchestra;
 use Zairakai\LaravelEloquent\EloquentServiceProvider;
+use Zairakai\LaravelEloquent\Support\LoggingService;
 
 class TestCase extends Orchestra
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        LoggingService::reset();
+    }
+
     protected function getEnvironmentSetUp($app): void
     {
         // Set up the environment if needed

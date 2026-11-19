@@ -14,9 +14,9 @@ final class BaseModelClassTest extends TestCase
     #[Test]
     public function it_extends_eloquent_model(): void
     {
-        $model = new class extends BaseModel {};
+        new class extends BaseModel {};
 
-        $this->assertInstanceOf(Model::class, $model);
+        self::assertSame(Model::class, get_parent_class(BaseModel::class));
     }
 
     #[Test]
@@ -37,10 +37,10 @@ final class BaseModelClassTest extends TestCase
 
         $readable = $model->toReadableArray();
 
-        $this->assertArrayHasKey('id', $readable);
-        $this->assertArrayHasKey('email', $readable);
-        $this->assertEquals(1, $readable['id']);
-        $this->assertEquals('test@example.com', $readable['email']);
+        self::assertArrayHasKey('id', $readable);
+        self::assertArrayHasKey('email', $readable);
+        self::assertEquals(1, $readable['id']);
+        self::assertEquals('test@example.com', $readable['email']);
     }
 
     #[Test]
@@ -53,8 +53,8 @@ final class BaseModelClassTest extends TestCase
             public const PRIMARY_KEY = 'custom_id';
         };
 
-        $this->assertEquals('custom_table', $model::getTableName());
-        $this->assertEquals('custom_id', $model::getPrimaryKeyName());
+        self::assertEquals('custom_table', $model::getTableName());
+        self::assertEquals('custom_id', $model::getPrimaryKeyName());
     }
 
     #[Test]
@@ -67,8 +67,8 @@ final class BaseModelClassTest extends TestCase
             ];
         };
 
-        $this->assertEquals('user_email_address', $model::resolveColumn('email'));
-        $this->assertEquals('unknown', $model::resolveColumn('unknown'));
+        self::assertEquals('user_email_address', $model::resolveColumn('email'));
+        self::assertEquals('unknown', $model::resolveColumn('unknown'));
     }
 
     #[Test]
@@ -88,10 +88,11 @@ final class BaseModelClassTest extends TestCase
         };
 
         $json = json_encode($model);
-        $this->assertIsString($json);
+        self::assertIsString($json);
 
         $decoded = json_decode($json, true);
-        $this->assertEquals(42, $decoded['id']);
-        $this->assertEquals('John Doe', $decoded['name']);
+        self::assertIsArray($decoded);
+        self::assertEquals(42, $decoded['id']);
+        self::assertEquals('John Doe', $decoded['name']);
     }
 }
