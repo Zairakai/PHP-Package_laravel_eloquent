@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Zairakai\LaravelEloquent\Tests\Unit;
 
 use Illuminate\Database\Connection;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Date;
 use PDO;
 use PHPUnit\Framework\Attributes\Test;
 use ReflectionMethod;
@@ -21,16 +21,75 @@ use Zairakai\LaravelEloquent\Tests\TestCase;
 final class RequestCacheQueryBuilderTest extends TestCase
 {
     #[Test]
+    public function a_locked_read_is_never_cached(): void
+    {
+        config(['laravel-eloquent.request_cache.ttl' => 60]);
+        $connection = $this->tableConnection('one');
+
+        self::assertCount(1, $connection->table('t')->lockForUpdate()->get());
+
+        $connection->table('t')->insert(['name' => 'b']);
+
+        self::assertCount(2, $connection->table('t')->lockForUpdate()->get());
+    }
+
+    #[Test]
+    public function a_ttl_of_zero_turns_the_cache_off(): void
+    {
+        config(['laravel-eloquent.request_cache.ttl' => 0]);
+        $connection = $this->tableConnection('one');
+
+        self::assertCount(1, $connection->table('t')->get());
+
+        $connection->table('t')->insert(['name' => 'b']);
+
+        self::assertCount(2, $connection->table('t')->get());
+    }
+
+    #[Test]
+    public function an_entry_expires_after_the_ttl(): void
+    {
+        config(['laravel-eloquent.request_cache.ttl' => 1]);
+        $connection = $this->tableConnection('one');
+
+        self::assertCount(1, $connection->table('t')->get());
+
+        $connection->table('t')->insert(['name' => 'b']);
+
+        // Within the TTL the cached result is served: a write clears nothing, so the TTL has to stay short
+        self::assertCount(1, $connection->table('t')->get());
+
+        Date::setTestNow(Date::now()->addSeconds(2));
+
+        self::assertCount(2, $connection->table('t')->get());
+
+        Date::setTestNow();
+    }
+
+    #[Test]
+    public function bindings_that_are_not_valid_utf8_do_not_share_a_key(): void
+    {
+        $connection = $this->tableConnection('one');
+
+        $first  = $connection->table('t')->where('name', "\xB1");
+        $second = $connection->table('t')->where('name', "\xB2");
+
+        self::assertInstanceOf(RequestCacheQueryBuilder::class, $first);
+        self::assertInstanceOf(RequestCacheQueryBuilder::class, $second);
+        self::assertNotSame($this->getCacheKey($first), $this->getCacheKey($second));
+    }
+
+    #[Test]
     public function cache_key_differs_for_different_queries(): void
     {
         $requestCacheSQLiteConnection = $this->makeConnection();
         $builder1                     = $requestCacheSQLiteConnection->query()->from('users')->where('id', 1);
         $builder2                     = $requestCacheSQLiteConnection->query()->from('users')->where('id', 2);
 
-        $this->assertInstanceOf(RequestCacheQueryBuilder::class, $builder1);
-        $this->assertInstanceOf(RequestCacheQueryBuilder::class, $builder2);
+        self::assertInstanceOf(RequestCacheQueryBuilder::class, $builder1);
+        self::assertInstanceOf(RequestCacheQueryBuilder::class, $builder2);
 
-        $this->assertNotSame(
+        self::assertNotSame(
             $this->getCacheKey($builder1),
             $this->getCacheKey($builder2),
         );
@@ -42,8 +101,8 @@ final class RequestCacheQueryBuilderTest extends TestCase
         $requestCacheSQLiteConnection = $this->makeConnection();
         $builder                      = $requestCacheSQLiteConnection->query()->from('users');
 
-        $this->assertInstanceOf(RequestCacheQueryBuilder::class, $builder);
-        $this->assertStringStartsWith('rqcache:', $this->getCacheKey($builder));
+        self::assertInstanceOf(RequestCacheQueryBuilder::class, $builder);
+        self::assertStringStartsWith('rqcache:', $this->getCacheKey($builder));
     }
 
     // ================================================================
@@ -57,10 +116,10 @@ final class RequestCacheQueryBuilderTest extends TestCase
         $builder1                     = $requestCacheSQLiteConnection->query()->from('users')->where('id', 1);
         $builder2                     = $requestCacheSQLiteConnection->query()->from('users')->where('id', 1);
 
-        $this->assertInstanceOf(RequestCacheQueryBuilder::class, $builder1);
-        $this->assertInstanceOf(RequestCacheQueryBuilder::class, $builder2);
+        self::assertInstanceOf(RequestCacheQueryBuilder::class, $builder1);
+        self::assertInstanceOf(RequestCacheQueryBuilder::class, $builder2);
 
-        $this->assertSame(
+        self::assertSame(
             $this->getCacheKey($builder1),
             $this->getCacheKey($builder2),
         );
@@ -76,7 +135,7 @@ final class RequestCacheQueryBuilderTest extends TestCase
         config(['laravel-eloquent.request_cache.enabled' => false]);
 
         // Default Laravel connection (no custom resolver)
-        $this->assertNull(Connection::getResolver('sqlite'));
+        self::assertNull(Connection::getResolver('sqlite'));
     }
 
     #[Test]
@@ -84,7 +143,7 @@ final class RequestCacheQueryBuilderTest extends TestCase
     {
         config(['laravel-eloquent.request_cache.enabled' => true]);
 
-        $this->assertTrue(config('laravel-eloquent.request_cache.enabled'));
+        self::assertTrue(config('laravel-eloquent.request_cache.enabled'));
     }
 
     // ================================================================
@@ -94,10 +153,10 @@ final class RequestCacheQueryBuilderTest extends TestCase
     #[Test]
     public function request_cache_connection_classes_exist(): void
     {
-        $this->assertTrue(class_exists(RequestCacheMySqlConnection::class));
-        $this->assertTrue(class_exists(RequestCachePostgresConnection::class));
-        $this->assertTrue(class_exists(RequestCacheSQLiteConnection::class));
-        $this->assertTrue(class_exists(RequestCacheSqlServerConnection::class));
+        self::assertTrue(class_exists(RequestCacheMySqlConnection::class));
+        self::assertTrue(class_exists(RequestCachePostgresConnection::class));
+        self::assertTrue(class_exists(RequestCacheSQLiteConnection::class));
+        self::assertTrue(class_exists(RequestCacheSqlServerConnection::class));
     }
 
     // ================================================================
@@ -107,7 +166,7 @@ final class RequestCacheQueryBuilderTest extends TestCase
     #[Test]
     public function request_cache_is_disabled_by_default(): void
     {
-        $this->assertFalse(config('laravel-eloquent.request_cache.enabled'));
+        self::assertFalse(config('laravel-eloquent.request_cache.enabled'));
     }
 
     #[Test]
@@ -116,10 +175,10 @@ final class RequestCacheQueryBuilderTest extends TestCase
         config(['laravel-eloquent.request_cache.enabled' => true]);
 
         // Re-boot the service provider to trigger bootRequestQueryCache()
-        (new EloquentServiceProvider($this->app))->boot();
+        new EloquentServiceProvider(app())->boot();
 
         foreach (['mysql', 'pgsql', 'sqlite', 'sqlsrv'] as $driver) {
-            $this->assertNotNull(Connection::getResolver($driver), "No resolver for driver: {$driver}");
+            self::assertNotNull(Connection::getResolver($driver), "No resolver for driver: {$driver}");
         }
     }
 
@@ -141,8 +200,8 @@ final class RequestCacheQueryBuilderTest extends TestCase
         $builder2->from('users')->where('id', 1);
         $result2 = $builder2->get()->toArray();
 
-        $this->assertSame($result1, $result2);
-        $this->assertSame('Alice', $result1[0]->name);
+        self::assertSame($result1, $result2);
+        self::assertSame('Alice', data_get($result1, '0.name'));
     }
 
     #[Test]
@@ -157,32 +216,41 @@ final class RequestCacheQueryBuilderTest extends TestCase
 
         $key = $this->getCacheKey($requestCacheQueryBuilder);
 
-        $this->assertFalse(Cache::store('array')->has($key));
+        self::assertFalse(Cache::store('array')->has($key));
 
         $requestCacheQueryBuilder->get();
 
-        $this->assertTrue(Cache::store('array')->has($key));
+        self::assertTrue(Cache::store('array')->has($key));
     }
 
     #[Test]
     public function sqlite_resolver_creates_request_cache_sqlite_connection(): void
     {
         config(['laravel-eloquent.request_cache.enabled' => true]);
-        (new EloquentServiceProvider($this->app))->boot();
+        new EloquentServiceProvider(app())->boot();
 
         $resolver = Connection::getResolver('sqlite');
-        $this->assertNotNull($resolver);
+        self::assertNotNull($resolver);
 
         $pdo        = new PDO('sqlite::memory:');
         $connection = $resolver($pdo, ':memory:', '', ['driver' => 'sqlite']);
 
-        $this->assertInstanceOf(RequestCacheSQLiteConnection::class, $connection);
+        self::assertInstanceOf(RequestCacheSQLiteConnection::class, $connection);
+    }
+
+    #[Test]
+    public function the_key_tells_two_connections_apart(): void
+    {
+        $first  = $this->tableConnection('one')->table('t')->where('id', 1);
+        $second = $this->tableConnection('two')->table('t')->where('id', 1);
+
+        self::assertInstanceOf(RequestCacheQueryBuilder::class, $first);
+        self::assertInstanceOf(RequestCacheQueryBuilder::class, $second);
+        self::assertNotSame($this->getCacheKey($first), $this->getCacheKey($second));
     }
 
     /**
      * Access the protected getCacheKey() via reflection.
-     *
-     * @param Builder $requestCacheQueryBuilder
      */
     private function getCacheKey(RequestCacheQueryBuilder $requestCacheQueryBuilder): string
     {
@@ -208,5 +276,16 @@ final class RequestCacheQueryBuilderTest extends TestCase
         $pdo = new PDO('sqlite::memory:');
 
         return new RequestCacheSQLiteConnection($pdo, ':memory:', '', ['driver' => 'sqlite', 'database' => ':memory:']);
+    }
+
+    private function tableConnection(string $database): RequestCacheSQLiteConnection
+    {
+        Cache::store('array')->flush();
+
+        $connection = new RequestCacheSQLiteConnection(new PDO('sqlite::memory:'), $database, '', ['driver' => 'sqlite']);
+        $connection->statement('create table t (id integer primary key, name text)');
+        $connection->table('t')->insert(['name' => 'a']);
+
+        return $connection;
     }
 }

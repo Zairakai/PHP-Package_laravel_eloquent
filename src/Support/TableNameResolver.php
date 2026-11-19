@@ -9,18 +9,25 @@ use Illuminate\Support\Str;
 final class TableNameResolver
 {
     /**
+     * @var array<string, string>
+     */
+    private static array $resolved = [];
+
+    /**
      * @param class-string $class
      */
     public static function resolve(string $class): string
     {
-        return self::fromConstant($class) ?? self::fromClassName($class);
+        return self::$resolved[$class] ??= ClassConstants::string($class, 'TABLE_NAME') ?? self::fromClassName($class);
     }
 
     private static function buildTableName(?string $categoryNamespace, string $className): string
     {
         $tableSuffix = Str::plural(Str::snake($className));
 
-        return $categoryNamespace ? Str::snake(strtolower($categoryNamespace)) . '_' . $tableSuffix : $tableSuffix;
+        return null !== $categoryNamespace
+            ? $categoryNamespace . '_' . $tableSuffix
+            : $tableSuffix;
     }
 
     /**
@@ -36,7 +43,15 @@ final class TableNameResolver
             ),
         );
 
-        return $filtered[0] ?? null;
+        if ([] === $filtered) {
+            return null;
+        }
+
+        // Every folder under App\Models is part of the prefix: Twitch\Chat\Message gives twitch_chat_messages
+        return implode('_', array_map(
+            fn (string $part): string => Str::snake(strtolower($part)),
+            $filtered,
+        ));
     }
 
     /**
@@ -49,19 +64,5 @@ final class TableNameResolver
         $category       = self::extractCategoryNamespace($namespaceParts);
 
         return self::buildTableName($category, $className);
-    }
-
-    /**
-     * @param class-string $class
-     */
-    private static function fromConstant(string $class): ?string
-    {
-        if (! defined("{$class}::TABLE_NAME")) {
-            return null;
-        }
-
-        $value = constant("{$class}::TABLE_NAME");
-
-        return is_string($value) && '' !== $value ? $value : null;
     }
 }

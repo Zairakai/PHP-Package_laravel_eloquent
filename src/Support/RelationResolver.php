@@ -11,18 +11,10 @@ final class RelationResolver
      */
     public static function resolve(string $modelClass, string $key): string
     {
-        if (defined("{$modelClass}::RELATIONS")) {
-            $relations = constant("{$modelClass}::RELATIONS");
+        $value = ClassConstants::array($modelClass, 'RELATIONS')[$key] ?? null;
 
-            if (
-                is_array($relations)
-                && isset($relations[$key])
-                && is_string($relations[$key])
-            ) {
-                return $relations[$key];
-            }
-        }
-
-        return $key;
+        return is_string($value)
+            ? $value
+            : $key;
     }
 }

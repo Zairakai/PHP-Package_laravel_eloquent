@@ -8,21 +8,28 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Query builder that caches SELECT results for the duration of the current request.
+ * Query builder that caches SELECT results for a few seconds (laravel-eloquent.request_cache.ttl, 1 second by default).
  *
- * Uses the array cache store, which is fresh per request in both PHP-FPM and Octane.
- * Only active when laravel-eloquent.request_cache.enabled = true.
+ * It uses the array cache store. The entries expire by themselves, so a long-lived process (queue worker, Horizon,
+ * scheduler) never serves an old result for more than the TTL. A locked read (lockForUpdate, sharedLock) is never
+ * cached. Only active when laravel-eloquent.request_cache.enabled = true.
  */
 class RequestCacheQueryBuilder extends Builder
 {
     /**
-     * Build a unique cache key for this query (SQL + bindings).
+     * Build a unique cache key for this query: the connection, the SQL and its bindings.
      */
     protected function getCacheKey(): string
     {
-        $encoded = json_encode([$this->toSql() => $this->getBindings()]);
+        // serialize() keeps every binding apart, where json_encode() fails on invalid UTF-8 and would give one key to all
+        $identity = serialize([
+            $this->connection->getName(),
+            $this->connection->getDatabaseName(),
+            $this->toSql(),
+            $this->getBindings(),
+        ]);
 
-        return 'rqcache:' . md5(is_string($encoded) ? $encoded : '');
+        return 'rqcache:' . md5($identity);
     }
 
     /**
@@ -32,6 +39,15 @@ class RequestCacheQueryBuilder extends Builder
      */
     protected function runSelect(): array
     {
+        $ttl = $this->cacheTtl();
+
+        if (
+            0 >= $ttl
+            || null !== $this->lock
+        ) {
+            return array_values(parent::runSelect());
+        }
+
         $key   = $this->getCacheKey();
         $store = Cache::store('array');
 
@@ -42,11 +58,19 @@ class RequestCacheQueryBuilder extends Builder
             return $cached;
         }
 
-        /** @var array<int, mixed> $results */
-        $results = parent::runSelect();
+        $results = array_values(parent::runSelect());
 
-        $store->forever($key, $results);
+        $store->put($key, $results, $ttl);
 
         return $results;
+    }
+
+    private function cacheTtl(): int
+    {
+        $ttl = config('laravel-eloquent.request_cache.ttl', 1);
+
+        return is_int($ttl)
+            ? $ttl
+            : 1;
     }
 }

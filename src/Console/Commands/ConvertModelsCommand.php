@@ -63,7 +63,10 @@ class ConvertModelsCommand extends Command
             return 0;
         }
 
-        if (! $force && ! $this->confirm('Do you want to proceed with the conversion?')) {
+        if (
+            ! $force
+            && ! $this->confirm('Do you want to proceed with the conversion?')
+        ) {
             $this->info('Conversion cancelled.');
 
             return 0;
@@ -84,7 +87,7 @@ class ConvertModelsCommand extends Command
     }
 
     /**
-     * @param array<int, array{file: string, type: ModelType, changes: array<int, string>}> $conversions
+     * @param array<int, array{file: string, type: ModelType, changes: array<int, string>, valid: bool}> $conversions
      */
     private function displayConversions(array $conversions): void
     {
@@ -102,13 +105,17 @@ class ConvertModelsCommand extends Command
             foreach ($conversion['changes'] as $change) {
                 $this->line("    → {$change}");
             }
+
+            if (! $conversion['valid']) {
+                $this->line('    <error>skipped: the converted file would not be valid PHP</error>');
+            }
         }
 
         $this->newLine();
     }
 
     /**
-     * @param array<int, array{file: string, type: ModelType, changes: array<int, string>}> $conversions
+     * @param array<int, array{file: string, type: ModelType, changes: array<int, string>, valid: bool}> $conversions
      */
     private function hasConversions(array $conversions): bool
     {
@@ -118,9 +125,15 @@ class ConvertModelsCommand extends Command
     private function resolvePath(): string
     {
         $option = $this->option('path');
-        $path   = is_string($option) ? $option : 'app/Models';
+        // An empty path would scan the whole project: it falls back to the default folder
+        $path = is_string($option) && '' !== $option
+            ? $option
+            : 'app/Models';
 
-        if (str_starts_with($path, '/') || str_starts_with($path, DIRECTORY_SEPARATOR)) {
+        if (
+            str_starts_with($path, '/')
+            || str_starts_with($path, DIRECTORY_SEPARATOR)
+        ) {
             return $path;
         }
 
