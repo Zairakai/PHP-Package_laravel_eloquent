@@ -16,15 +16,15 @@ final class BasePivotClassTest extends TestCase
     {
         $pivot = new class extends BasePivot {};
 
-        $this->assertFalse($pivot->incrementing);
+        self::assertFalse($pivot->incrementing);
     }
 
     #[Test]
     public function it_extends_eloquent_pivot(): void
     {
-        $pivot = new class extends BasePivot {};
+        new class extends BasePivot {};
 
-        $this->assertInstanceOf(Pivot::class, $pivot);
+        self::assertSame(Pivot::class, get_parent_class(BasePivot::class));
     }
 
     #[Test]
@@ -45,10 +45,10 @@ final class BasePivotClassTest extends TestCase
 
         $readable = $pivot->toReadableArray();
 
-        $this->assertArrayHasKey('roleId', $readable);
-        $this->assertArrayHasKey('userId', $readable);
-        $this->assertEquals(1, $readable['roleId']);
-        $this->assertEquals(2, $readable['userId']);
+        self::assertArrayHasKey('roleId', $readable);
+        self::assertArrayHasKey('userId', $readable);
+        self::assertEquals(1, $readable['roleId']);
+        self::assertEquals(2, $readable['userId']);
     }
 
     #[Test]
@@ -61,8 +61,8 @@ final class BasePivotClassTest extends TestCase
             public const PRIMARY_KEY = 'pivot_id';
         };
 
-        $this->assertEquals('role_user', $pivot::getTableName());
-        $this->assertEquals('pivot_id', $pivot::getPrimaryKeyName());
+        self::assertEquals('role_user', $pivot::getTableName());
+        self::assertEquals('pivot_id', $pivot::getPrimaryKeyName());
     }
 
     #[Test]
@@ -80,9 +80,11 @@ final class BasePivotClassTest extends TestCase
         };
 
         $json = json_encode($pivot);
-        $this->assertIsString($json);
+        self::assertIsString($json);
 
         $decoded = json_decode($json, true);
-        $this->assertEquals('2024-01-01 00:00:00', $decoded['assignedAt']);
+        self::assertIsArray($decoded);
+        // created_at is a date: it is serialized as in toArray()
+        self::assertEquals('2024-01-01T00:00:00.000000Z', $decoded['assignedAt']);
     }
 }

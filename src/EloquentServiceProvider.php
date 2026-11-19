@@ -26,9 +26,9 @@ class EloquentServiceProvider extends ServiceProvider
             ], ['laravel-eloquent', 'laravel-eloquent-config', 'config']);
 
             $this->publishes([
-                __DIR__ . '/../stubs/model.stub'       => base_path('stubs/model.stub'),
-                __DIR__ . '/../stubs/model.pivot.stub' => base_path('stubs/model.pivot.stub'),
-                __DIR__ . '/../stubs/model.plain.stub' => base_path('stubs/model.plain.stub'),
+                __DIR__ . '/../stubs/model.stub'             => base_path('stubs/model.stub'),
+                __DIR__ . '/../stubs/model.morph-pivot.stub' => base_path('stubs/model.morph-pivot.stub'),
+                __DIR__ . '/../stubs/model.pivot.stub'       => base_path('stubs/model.pivot.stub'),
             ], ['laravel-eloquent', 'laravel-eloquent-stubs', 'stubs']);
 
             $this->commands([
@@ -56,7 +56,7 @@ class EloquentServiceProvider extends ServiceProvider
      */
     private function bootRequestQueryCache(): void
     {
-        if (! config('laravel-eloquent.request_cache.enabled', false)) {
+        if (! (bool) config('laravel-eloquent.request_cache.enabled', false)) {
             return;
         }
 

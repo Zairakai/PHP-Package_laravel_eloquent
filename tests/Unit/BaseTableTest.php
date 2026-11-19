@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Zairakai\LaravelEloquent\Tests\Unit;
 
+use Illuminate\Database\Eloquent\JsonEncodingException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Pivot;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\Attributes\Test;
 use Zairakai\LaravelEloquent\Support\ColumnResolver;
 use Zairakai\LaravelEloquent\Support\TableNameResolver;
@@ -14,6 +17,18 @@ use Zairakai\LaravelEloquent\Traits\BaseTable;
 
 final class BaseTableTest extends TestCase
 {
+    /**
+     * @return iterable<string, array{mixed}>
+     */
+    public static function keysThatAreNotStrings(): iterable
+    {
+        yield 'zero' => [0];
+
+        yield 'one' => [1];
+
+        yield 'null' => [null];
+    }
+
     #[Test]
     public function it_applies_json_encoding_options(): void
     {
@@ -28,8 +43,8 @@ final class BaseTableTest extends TestCase
         };
 
         $json = $model->toJson(JSON_HEX_TAG);
-        $this->assertJson($json);
-        $this->assertStringContainsString('\u003C', $json);
+        self::assertJson($json);
+        self::assertStringContainsString('\u003C', $json);
     }
 
     #[Test]
@@ -52,13 +67,14 @@ final class BaseTableTest extends TestCase
         $primaryKey2 = $model::getPrimaryKeyName();
         $tableName2  = $model::getTableName();
 
-        $this->assertEquals($primaryKey1, $primaryKey2);
-        $this->assertEquals($tableName1, $tableName2);
-        $this->assertEquals('test_id', $primaryKey1);
-        $this->assertEquals('test_table', $tableName1);
+        self::assertEquals($primaryKey1, $primaryKey2);
+        self::assertEquals($tableName1, $tableName2);
+        self::assertEquals('test_id', $primaryKey1);
+        self::assertEquals('test_table', $tableName1);
     }
 
     #[Test]
+    #[DoesNotPerformAssertions]
     public function it_calls_logging_service_for_missing_columns(): void
     {
         $model = new class extends Model
@@ -71,8 +87,6 @@ final class BaseTableTest extends TestCase
         config(['laravel-eloquent.logging.enabled' => false]);
 
         $model->initializeBaseTable();
-
-        $this->assertTrue(true);
     }
 
     #[Test]
@@ -89,8 +103,8 @@ final class BaseTableTest extends TestCase
             protected $fillable = ['full_name'];
         };
 
-        $this->assertTrue($model->isFillable('name'));
-        $this->assertFalse($model->isFillable('password'));
+        self::assertTrue($model->isFillable('name'));
+        self::assertFalse($model->isFillable('password'));
     }
 
     #[Test]
@@ -101,7 +115,7 @@ final class BaseTableTest extends TestCase
             use BaseTable;
         };
 
-        $this->assertEquals('id', $model::getPrimaryKeyName());
+        self::assertEquals('id', $model::getPrimaryKeyName());
     }
 
     // ============================================================
@@ -118,7 +132,7 @@ final class BaseTableTest extends TestCase
             public const COLUMNS = 'not-an-array';
         };
 
-        $this->assertEquals('id', $model::getPrimaryKeyName());
+        self::assertEquals('id', $model::getPrimaryKeyName());
     }
 
     #[Test]
@@ -134,8 +148,8 @@ final class BaseTableTest extends TestCase
             ];
         };
 
-        $this->assertEquals('unknown_field', $model->getColumn('unknown_field'));
-        $this->assertEquals('missing', $model->getColumn('missing'));
+        self::assertEquals('unknown_field', $model->getColumn('unknown_field'));
+        self::assertEquals('missing', $model->getColumn('missing'));
     }
 
     #[Test]
@@ -146,8 +160,8 @@ final class BaseTableTest extends TestCase
             use BaseTable;
         };
 
-        $this->assertEquals('any_key', $model->getColumn('any_key'));
-        $this->assertEquals('another', $model->getColumn('another'));
+        self::assertEquals('any_key', $model->getColumn('any_key'));
+        self::assertEquals('another', $model->getColumn('another'));
     }
 
     #[Test]
@@ -168,9 +182,9 @@ final class BaseTableTest extends TestCase
 
         $readable = $model->toReadableArray();
 
-        $this->assertArrayHasKey('id', $readable);
-        $this->assertArrayHasKey('name', $readable);
-        $this->assertArrayNotHasKey('password', $readable);
+        self::assertArrayHasKey('id', $readable);
+        self::assertArrayHasKey('name', $readable);
+        self::assertArrayNotHasKey('password', $readable);
     }
 
     #[Test]
@@ -193,7 +207,7 @@ final class BaseTableTest extends TestCase
         };
 
         // Should follow the chain: veryOldField -> oldField -> newField -> 'new_field_name'
-        $this->assertEquals('new_field_name', $model->getColumn('veryOldField'));
+        self::assertEquals('new_field_name', $model->getColumn('veryOldField'));
     }
 
     #[Test]
@@ -205,8 +219,8 @@ final class BaseTableTest extends TestCase
         };
 
         $tableName = $pivot::getTableName();
-        $this->assertIsString($tableName);
-        $this->assertNotEmpty($tableName);
+        self::assertIsString($tableName);
+        self::assertNotEmpty($tableName);
     }
 
     #[Test]
@@ -218,27 +232,67 @@ final class BaseTableTest extends TestCase
         };
 
         $tableName = $model::getTableName();
-        $this->assertIsString($tableName);
-        $this->assertNotEmpty($tableName);
+        self::assertIsString($tableName);
+        self::assertNotEmpty($tableName);
     }
 
     #[Test]
     public function it_generates_table_name_with_namespace_prefix(): void
     {
-        $this->assertEquals(
+        self::assertEquals(
             'contact_emails',
-            TableNameResolver::resolve('App\\Models\\Contact\\Email'),
+            TableNameResolver::resolve($this->classNamed('App\\Models\\Contact\\Email')),
         );
 
-        $this->assertEquals(
+        self::assertEquals(
             'users',
-            TableNameResolver::resolve('App\\Models\\User'),
+            TableNameResolver::resolve($this->classNamed('App\\Models\\User')),
         );
 
-        $this->assertEquals(
+        self::assertEquals(
             'products',
-            TableNameResolver::resolve('Product'),
+            TableNameResolver::resolve($this->classNamed('Product')),
         );
+
+        // Every folder under App\Models is part of the prefix
+        self::assertEquals('twitch_users', TableNameResolver::resolve($this->classNamed('App\\Models\\Twitch\\User')));
+        self::assertEquals('auth_users', TableNameResolver::resolve($this->classNamed('App\\Models\\Auth\\User')));
+        self::assertEquals('twitch_chat_messages', TableNameResolver::resolve($this->classNamed('App\\Models\\Twitch\\Chat\\Message')));
+        self::assertEquals('contact_pivot_addresses', TableNameResolver::resolve($this->classNamed('App\\Models\\Contact\\Pivot\\Address')));
+        self::assertEquals('domain_billing_invoices', TableNameResolver::resolve($this->classNamed('Domain\\Billing\\Models\\Invoice')));
+    }
+
+    /**
+     * The resolver reads a class name, which does not have to exist in these tests.
+     */
+    #[Test]
+    public function it_gives_the_primary_key_as_an_int_and_as_a_string(): void
+    {
+        $model = new class extends Model
+        {
+            use BaseTable;
+
+            public const COLUMNS = ['id' => 'id'];
+
+            protected $attributes = ['id' => '12'];
+        };
+
+        self::assertSame(12, $model->getIntKey());
+        self::assertSame('12', $model->getStringKey());
+    }
+
+    #[Test]
+    public function it_gives_zero_and_an_empty_string_when_there_is_no_scalar_key(): void
+    {
+        $model = new class extends Model
+        {
+            use BaseTable;
+
+            public const COLUMNS = ['id' => 'id'];
+        };
+
+        self::assertSame(0, $model->getIntKey());
+        self::assertSame('', $model->getStringKey());
     }
 
     #[Test]
@@ -257,14 +311,17 @@ final class BaseTableTest extends TestCase
 
             public function getComputedValueAttribute(): string
             {
-                return 'computed_' . $this->attributes['name'];
+                $name = $this->attributes['name'];
+                assert(is_string($name));
+
+                return 'computed_' . $name;
             }
         };
 
         $readable = $model->toReadableArray();
 
-        $this->assertArrayHasKey('computed_value', $readable);
-        $this->assertEquals('computed_Test', $readable['computed_value']);
+        self::assertArrayHasKey('computed_value', $readable);
+        self::assertEquals('computed_Test', $readable['computed_value']);
     }
 
     #[Test]
@@ -283,17 +340,43 @@ final class BaseTableTest extends TestCase
 
             public function getFullNameAttribute(): string
             {
-                return $this->first_name . ' ' . $this->last_name;
+                $firstName = $this->attributes['first_name'];
+                $lastName  = $this->attributes['last_name'];
+                assert(is_string($firstName) && is_string($lastName));
+
+                return $firstName . ' ' . $lastName;
             }
         };
 
         $readable = $model->toReadableArray();
 
-        $this->assertArrayHasKey('full_name', $readable);
-        $this->assertEquals('John Doe', $readable['full_name']);
+        self::assertArrayHasKey('full_name', $readable);
+        self::assertEquals('John Doe', $readable['full_name']);
     }
 
     #[Test]
+    #[DataProvider('keysThatAreNotStrings')]
+    public function it_leaves_a_key_that_is_not_a_string_to_eloquent(mixed $key): void
+    {
+        $model = new class extends Model
+        {
+            use BaseTable;
+
+            public const COLUMNS = ['name' => 'full_name'];
+
+            protected $guarded = [];
+        };
+
+        self::assertNull($model->getAttribute($key));
+        self::assertIsBool($model->isFillable($key));
+
+        $model->fill([0 => 'first', 'name' => 'Alice']);
+
+        self::assertSame('Alice', $model->getAttribute('name'));
+    }
+
+    #[Test]
+    #[DoesNotPerformAssertions]
     public function it_logs_missing_columns_when_enabled(): void
     {
         config([
@@ -314,8 +397,6 @@ final class BaseTableTest extends TestCase
         };
 
         $model->initializeBaseTable();
-
-        $this->assertTrue(true);
     }
 
     #[Test]
@@ -334,7 +415,7 @@ final class BaseTableTest extends TestCase
             ];
         };
 
-        $this->assertEquals('user_email', $model->getColumn('email'));
+        self::assertEquals('user_email', $model->getColumn('email'));
     }
 
     #[Test]
@@ -349,8 +430,8 @@ final class BaseTableTest extends TestCase
             public const TABLE_NAME = 'custom_table';
         };
 
-        $this->assertEquals('custom_id', $model::getPrimaryKeyName());
-        $this->assertEquals('custom_table', $model::getTableName());
+        self::assertEquals('custom_id', $model::getPrimaryKeyName());
+        self::assertEquals('custom_table', $model::getTableName());
     }
 
     #[Test]
@@ -365,8 +446,8 @@ final class BaseTableTest extends TestCase
             public const PRIMARY_KEY = 'pivot_id';
         };
 
-        $this->assertEquals('pivot_id', $pivot::getPrimaryKeyName());
-        $this->assertEquals('user_roles', $pivot::getTableName());
+        self::assertEquals('pivot_id', $pivot::getPrimaryKeyName());
+        self::assertEquals('user_roles', $pivot::getTableName());
     }
 
     #[Test]
@@ -388,8 +469,8 @@ final class BaseTableTest extends TestCase
         };
 
         // Should redirect 'mail' -> 'email' -> 'user_email'
-        $this->assertEquals('user_email', $model->getColumn('mail'));
-        $this->assertEquals('user_email', $model->getColumn('username'));
+        self::assertEquals('user_email', $model->getColumn('mail'));
+        self::assertEquals('user_email', $model->getColumn('username'));
     }
 
     #[Test]
@@ -409,9 +490,9 @@ final class BaseTableTest extends TestCase
             ];
         };
 
-        $this->assertEquals('user_email', $modelClass::resolveColumn('email'));
-        $this->assertEquals('user_email', $modelClass::resolveColumn('mail'));
-        $this->assertEquals('unknown', $modelClass::resolveColumn('unknown'));
+        self::assertEquals('user_email', $modelClass::resolveColumn('email'));
+        self::assertEquals('user_email', $modelClass::resolveColumn('mail'));
+        self::assertEquals('unknown', $modelClass::resolveColumn('unknown'));
     }
 
     #[Test]
@@ -426,7 +507,7 @@ final class BaseTableTest extends TestCase
             ];
         };
 
-        $this->assertSame(
+        self::assertSame(
             'user_email',
             ColumnResolver::resolve($modelClass::class, 'email'),
         );
@@ -446,9 +527,9 @@ final class BaseTableTest extends TestCase
             ];
         };
 
-        $this->assertEquals('user_email', $model->getColumn('email'));
-        $this->assertEquals('full_name', $model->getColumn('name'));
-        $this->assertEquals('user_id', $model->getColumn('id'));
+        self::assertEquals('user_email', $model->getColumn('email'));
+        self::assertEquals('full_name', $model->getColumn('name'));
+        self::assertEquals('user_id', $model->getColumn('id'));
     }
 
     #[Test]
@@ -464,7 +545,7 @@ final class BaseTableTest extends TestCase
             ];
         };
 
-        $this->assertEquals('custom_id', $model::getPrimaryKeyName());
+        self::assertEquals('custom_id', $model::getPrimaryKeyName());
     }
 
     #[Test]
@@ -477,7 +558,7 @@ final class BaseTableTest extends TestCase
             public const PRIMARY_KEY = 'user_id';
         };
 
-        $this->assertEquals('user_id', $model::getPrimaryKeyName());
+        self::assertEquals('user_id', $model::getPrimaryKeyName());
     }
 
     #[Test]
@@ -490,7 +571,7 @@ final class BaseTableTest extends TestCase
             public const TABLE_NAME = 'custom_table';
         };
 
-        $this->assertEquals('custom_table', $model::getTableName());
+        self::assertEquals('custom_table', $model::getTableName());
     }
 
     // ============================================================
@@ -507,7 +588,7 @@ final class BaseTableTest extends TestCase
             public const COLUMNS = 'not-an-array';
         };
 
-        $this->assertEquals('email', $model->getColumn('email'));
+        self::assertEquals('email', $model->getColumn('email'));
     }
 
     #[Test]
@@ -520,7 +601,7 @@ final class BaseTableTest extends TestCase
             public const COLUMNS_DELETED = 'not-an-array';
         };
 
-        $this->assertEquals('email', $model->getColumn('email'));
+        self::assertEquals('email', $model->getColumn('email'));
     }
 
     #[Test]
@@ -536,7 +617,7 @@ final class BaseTableTest extends TestCase
             ];
         };
 
-        $this->assertEquals('a', $model->getColumn('a'));
+        self::assertEquals('a', $model->getColumn('a'));
     }
 
     #[Test]
@@ -558,15 +639,15 @@ final class BaseTableTest extends TestCase
         };
 
         $json = json_encode($model);
-        $this->assertIsString($json);
+        self::assertIsString($json);
 
         $decoded = json_decode($json, true);
-        $this->assertIsArray($decoded);
+        self::assertIsArray($decoded);
 
-        $this->assertArrayHasKey('id', $decoded);
-        $this->assertArrayHasKey('title', $decoded);
-        $this->assertEquals(1, $decoded['id']);
-        $this->assertEquals('Test Model', $decoded['title']);
+        self::assertArrayHasKey('id', $decoded);
+        self::assertArrayHasKey('title', $decoded);
+        self::assertEquals(1, $decoded['id']);
+        self::assertEquals('Test Model', $decoded['title']);
     }
 
     #[Test]
@@ -583,9 +664,26 @@ final class BaseTableTest extends TestCase
         };
 
         $json = $model->jsonSerialize();
-        $this->assertIsArray($json);
-        $this->assertArrayHasKey('id', $json);
-        $this->assertArrayHasKey('name', $json);
+        self::assertIsArray($json);
+        self::assertArrayHasKey('id', $json);
+        self::assertArrayHasKey('name', $json);
+    }
+
+    #[Test]
+    public function it_throws_instead_of_hiding_a_json_that_cannot_be_encoded(): void
+    {
+        $model = new class extends Model
+        {
+            use BaseTable;
+
+            public const COLUMNS = ['name' => 'name'];
+
+            protected $attributes = ['name' => "bad \xB1 utf8"];
+        };
+
+        $this->expectException(JsonEncodingException::class);
+
+        $model->toJson();
     }
 
     #[Test]
@@ -610,12 +708,13 @@ final class BaseTableTest extends TestCase
 
         $readable = $pivot->toReadableArray();
 
-        $this->assertArrayHasKey('user_id', $readable);
-        $this->assertArrayHasKey('role_id', $readable);
-        $this->assertArrayHasKey('assigned_at', $readable);
-        $this->assertEquals(1, $readable['user_id']);
-        $this->assertEquals(2, $readable['role_id']);
-        $this->assertEquals('2024-01-01 00:00:00', $readable['assigned_at']);
+        self::assertArrayHasKey('user_id', $readable);
+        self::assertArrayHasKey('role_id', $readable);
+        self::assertArrayHasKey('assigned_at', $readable);
+        self::assertEquals(1, $readable['user_id']);
+        self::assertEquals(2, $readable['role_id']);
+        // created_at is a date: it is serialized as in toArray()
+        self::assertEquals('2024-01-01T00:00:00.000000Z', $readable['assigned_at']);
     }
 
     #[Test]
@@ -638,10 +737,10 @@ final class BaseTableTest extends TestCase
 
         $readable = $model->toReadableArray();
 
-        $this->assertArrayHasKey('id', $readable);
-        $this->assertArrayHasKey('name', $readable);
-        $this->assertEquals(1, $readable['id']);
-        $this->assertEquals('John Doe', $readable['name']);
+        self::assertArrayHasKey('id', $readable);
+        self::assertArrayHasKey('name', $readable);
+        self::assertEquals(1, $readable['id']);
+        self::assertEquals('John Doe', $readable['name']);
     }
 
     #[Test]
@@ -659,9 +758,9 @@ final class BaseTableTest extends TestCase
 
         $readable = $model->toReadableArray();
 
-        $this->assertIsArray($readable);
-        $this->assertArrayHasKey('id', $readable);
-        $this->assertArrayHasKey('name', $readable);
+        self::assertIsArray($readable);
+        self::assertArrayHasKey('id', $readable);
+        self::assertArrayHasKey('name', $readable);
     }
 
     #[Test]
@@ -678,7 +777,7 @@ final class BaseTableTest extends TestCase
 
         $model->setAttribute('name', 'Jane Doe');
 
-        $this->assertEquals('Jane Doe', $model->getAttributes()['full_name']);
+        self::assertEquals('Jane Doe', $model->getAttributes()['full_name']);
     }
 
     #[Test]
@@ -697,6 +796,17 @@ final class BaseTableTest extends TestCase
 
         $model->fill(['name' => 'John Doe']);
 
-        $this->assertEquals('John Doe', $model->getAttributes()['full_name']);
+        self::assertEquals('John Doe', $model->getAttributes()['full_name']);
+    }
+
+    /**
+     * The resolver reads a class name, which does not have to exist in these tests.
+     *
+     * @return class-string
+     */
+    private function classNamed(string $name): string
+    {
+        /** @var class-string $name */
+        return $name;
     }
 }

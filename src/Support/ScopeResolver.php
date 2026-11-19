@@ -11,18 +11,10 @@ final class ScopeResolver
      */
     public static function resolve(string $modelClass, string $key): string
     {
-        if (defined("{$modelClass}::SCOPES")) {
-            $scopes = constant("{$modelClass}::SCOPES");
+        $value = ClassConstants::array($modelClass, 'SCOPES')[$key] ?? null;
 
-            if (
-                is_array($scopes)
-                && isset($scopes[$key])
-                && is_string($scopes[$key])
-            ) {
-                return $scopes[$key];
-            }
-        }
-
-        return $key;
+        return is_string($value)
+            ? $value
+            : $key;
     }
 }

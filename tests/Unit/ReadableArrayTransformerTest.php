@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Zairakai\LaravelEloquent\Tests\Unit;
 
+use BadMethodCallException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use PHPUnit\Framework\Attributes\Test;
@@ -12,6 +13,58 @@ use Zairakai\LaravelEloquent\Traits\BaseTable;
 
 final class ReadableArrayTransformerTest extends TestCase
 {
+    #[Test]
+    public function it_applies_the_casts_the_visible_and_the_hidden_like_to_array(): void
+    {
+        $model = new class extends Model
+        {
+            use BaseTable;
+
+            public const COLUMNS = ['active' => 'is_active', 'meta' => 'meta_json'];
+
+            protected $attributes = ['is_active' => 1, 'meta_json' => '{"a":1}', 'secret' => 'x', 'token' => 'y'];
+
+            protected $visible = ['is_active', 'meta_json', 'token'];
+
+            protected $hidden = ['token'];
+
+            protected function casts(): array
+            {
+                return ['is_active' => 'boolean', 'meta_json' => 'array'];
+            }
+        };
+
+        self::assertSame(['active' => true, 'meta' => ['a' => 1]], $model->toReadableArray());
+        self::assertSame($model->toArray(), ['is_active' => true, 'meta_json' => ['a' => 1]]);
+    }
+
+    // ============================================================
+    // An append that is not a name fails as in Eloquent
+    // ============================================================
+
+    #[Test]
+    public function it_fails_like_eloquent_for_an_append_that_is_not_a_name(): void
+    {
+        $model = new class extends Model
+        {
+            use BaseTable;
+
+            public function getAppends(): array
+            {
+                return ['valid_append', 42];
+            }
+
+            public function getValidAppendAttribute(): string
+            {
+                return 'computed';
+            }
+        };
+
+        $this->expectException(BadMethodCallException::class);
+
+        $model->toReadableArray();
+    }
+
     // ============================================================
     // Defensive guard: COLUMNS constant is not an array (getValidColumns line 36)
     // ============================================================
@@ -31,8 +84,8 @@ final class ReadableArrayTransformerTest extends TestCase
 
         $readable = $model->toReadableArray();
 
-        $this->assertIsArray($readable);
-        $this->assertArrayHasKey('id', $readable);
+        self::assertIsArray($readable);
+        self::assertArrayHasKey('id', $readable);
     }
 
     // ============================================================
@@ -59,9 +112,9 @@ final class ReadableArrayTransformerTest extends TestCase
 
         $readable = $model->toReadableArray();
 
-        $this->assertArrayHasKey('plain_related', $readable);
-        $this->assertIsArray($readable['plain_related']);
-        $this->assertEquals(99, $readable['plain_related']['id']);
+        self::assertArrayHasKey('plain_related', $readable);
+        self::assertIsArray($readable['plain_related']);
+        self::assertEquals(99, $readable['plain_related']['id']);
     }
 
     // ============================================================
@@ -82,36 +135,42 @@ final class ReadableArrayTransformerTest extends TestCase
 
         $readable = $model->toReadableArray();
 
-        $this->assertArrayNotHasKey('not_a_model', $readable);
+        self::assertArrayNotHasKey('not_a_model', $readable);
     }
 
-    // ============================================================
-    // Defensive guard: non-string append key in transformAppends (line 73)
-    // ============================================================
-
     #[Test]
-    public function it_skips_non_string_appends(): void
+    public function it_leaves_out_a_relation_that_is_hidden_or_not_visible(): void
     {
-        $model = new class extends Model
+        $related = new class extends Model
+        {
+            protected $attributes = ['id' => 1];
+        };
+
+        $hidden = new class extends Model
         {
             use BaseTable;
 
-            // Override getAppends() to include a non-string value
-            public function getAppends(): array
-            {
-                return ['valid_append', 42]; // 42 is not a string
-            }
-
-            public function getValidAppendAttribute(): string
-            {
-                return 'computed';
-            }
+            protected $hidden = ['secret_relation'];
         };
 
-        $readable = $model->toReadableArray();
+        $hidden->setRelation('secret_relation', $related);
+        $hidden->setRelation('shown_relation', $related);
 
-        $this->assertArrayHasKey('valid_append', $readable);
-        $this->assertArrayNotHasKey(42, $readable);
+        self::assertArrayNotHasKey('secret_relation', $hidden->toReadableArray());
+        self::assertArrayHasKey('shown_relation', $hidden->toReadableArray());
+
+        $visible = new class extends Model
+        {
+            use BaseTable;
+
+            protected $visible = ['only_relation'];
+        };
+
+        $visible->setRelation('only_relation', $related);
+        $visible->setRelation('other_relation', $related);
+
+        self::assertArrayHasKey('only_relation', $visible->toReadableArray());
+        self::assertArrayNotHasKey('other_relation', $visible->toReadableArray());
     }
 
     // ============================================================
@@ -150,11 +209,11 @@ final class ReadableArrayTransformerTest extends TestCase
 
         $readable = $model->toReadableArray();
 
-        $this->assertArrayHasKey('items', $readable);
-        $this->assertIsArray($readable['items']);
-        $this->assertCount(2, $readable['items']);
-        $this->assertEquals(10, $readable['items'][0]['itemId']);
-        $this->assertEquals(20, $readable['items'][1]['itemId']);
+        self::assertArrayHasKey('items', $readable);
+        self::assertIsArray($readable['items']);
+        self::assertCount(2, $readable['items']);
+        self::assertEquals(10, data_get($readable, 'items.0.itemId'));
+        self::assertEquals(20, data_get($readable, 'items.1.itemId'));
     }
 
     // ============================================================
@@ -193,9 +252,9 @@ final class ReadableArrayTransformerTest extends TestCase
 
         $readable = $model->toReadableArray();
 
-        $this->assertArrayHasKey('single', $readable);
-        $this->assertArrayHasKey('many', $readable);
-        $this->assertArrayNotHasKey('ignored', $readable);
+        self::assertArrayHasKey('single', $readable);
+        self::assertArrayHasKey('many', $readable);
+        self::assertArrayNotHasKey('ignored', $readable);
     }
 
     // ============================================================
@@ -225,8 +284,8 @@ final class ReadableArrayTransformerTest extends TestCase
 
         $readable = $model->toReadableArray();
 
-        $this->assertArrayHasKey('owner', $readable);
-        $this->assertIsArray($readable['owner']);
-        $this->assertEquals(42, $readable['owner']['userId']);
+        self::assertArrayHasKey('owner', $readable);
+        self::assertIsArray($readable['owner']);
+        self::assertEquals(42, $readable['owner']['userId']);
     }
 }

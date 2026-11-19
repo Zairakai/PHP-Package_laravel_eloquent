@@ -7,73 +7,116 @@ namespace Zairakai\LaravelEloquent\Support;
 final class ColumnResolver
 {
     /**
+     * @var array<string, array<string, string>>
+     */
+    private static array $columns = [];
+
+    /**
+     * @var array<string, array{columns: array<mixed>, deleted: array<mixed>}>
+     */
+    private static array $maps = [];
+
+    /**
+     * The COLUMNS of the class that are a logical name (string) mapped to a database column (string).
+     *
+     * @param class-string $modelClass
+     *
+     * @return array<string, string>
+     */
+    public static function columns(string $modelClass): array
+    {
+        if (! isset(self::$columns[$modelClass])) {
+            $columns = [];
+
+            foreach (ClassConstants::array($modelClass, 'COLUMNS') as $key => $value) {
+                if (
+                    is_string($key)
+                    && is_string($value)
+                ) {
+                    $columns[$key] = $value;
+                }
+            }
+
+            self::$columns[$modelClass] = $columns;
+        }
+
+        return self::$columns[$modelClass];
+    }
+
+    /**
      * @param class-string $modelClass
      */
     public static function resolve(string $modelClass, string $key): string
+    {
+        $map      = self::map($modelClass);
+        $resolved = $map['columns'][$key] ?? null;
+
+        if (is_string($resolved)) {
+            return $resolved;
+        }
+
+        // The usual case, a key that is not mapped at all, costs the two lookups above and this one
+        if (! isset($map['deleted'][$key])) {
+            return $key;
+        }
+
+        return self::followRedirects($modelClass, $key);
+    }
+
+    /**
+     * Follows the keys of COLUMNS_DELETED, with a warning for each, until a column of COLUMNS or a key that no
+     * redirection leads further. A loop of redirections stops at the first key seen twice.
+     *
+     * @param class-string $modelClass
+     */
+    private static function followRedirects(string $modelClass, string $key): string
     {
         $visited = [];
 
         while (! in_array($key, $visited, true)) {
             $visited[] = $key;
 
-            $resolved = self::resolveFromColumns($modelClass, $key);
+            $resolved = self::stringAt(ClassConstants::array($modelClass, 'COLUMNS'), $key);
 
             if (null !== $resolved) {
                 return $resolved;
             }
 
-            $redirected = self::resolveFromDeletedColumns($modelClass, $key);
+            $redirected = self::stringAt(ClassConstants::array($modelClass, 'COLUMNS_DELETED'), $key);
 
-            if (null !== $redirected) {
-                LoggingService::deprecated($modelClass, $key, $redirected);
-                $key = $redirected;
-
-                continue;
+            if (null === $redirected) {
+                break;
             }
 
-            break;
+            LoggingService::deprecated($modelClass, $key, $redirected);
+            $key = $redirected;
         }
 
         return $key;
     }
 
     /**
-     * @param class-string $modelClass
+     * The two arrays of constants of the class, read once.
+     *
+     * @return array{columns: array<mixed>, deleted: array<mixed>}
      */
-    private static function resolveFromColumns(string $modelClass, string $key): ?string
+    private static function map(string $modelClass): array
     {
-        if (! defined("{$modelClass}::COLUMNS")) {
-            return null;
-        }
-
-        $columns = constant("{$modelClass}::COLUMNS");
-
-        if (! is_array($columns)) {
-            return null;
-        }
-
-        $value = $columns[$key] ?? null;
-
-        return is_string($value) ? $value : null;
+        return self::$maps[$modelClass] ??= [
+            'columns' => ClassConstants::array($modelClass, 'COLUMNS'),
+            'deleted' => ClassConstants::array($modelClass, 'COLUMNS_DELETED'),
+        ];
     }
 
     /**
-     * @param class-string $modelClass
+     * @param array<mixed> $values
      */
-    private static function resolveFromDeletedColumns(string $modelClass, string $key): ?string
+    private static function stringAt(array $values, string $key): ?string
     {
-        if (! defined("{$modelClass}::COLUMNS_DELETED")) {
-            return null;
-        }
+        $value = $values[$key] ?? null;
 
-        $deleted = constant("{$modelClass}::COLUMNS_DELETED");
-
-        if (! is_array($deleted)) {
-            return null;
-        }
-
-        $value = $deleted[$key] ?? null;
-
-        return is_string($value) ? $value : null;
+        return is_string($value)
+            ? $value
+            : null;
     }
 }

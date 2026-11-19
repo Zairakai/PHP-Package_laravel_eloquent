@@ -10,6 +10,9 @@ use Illuminate\Database\Eloquent\Model;
 final class ReadableArrayTransformer
 {
     /**
+     * The model as an array with its logical column names. The attributes come from attributesToArray(), as in
+     * toArray(): casts, dates, accessors of $appends, $visible and $hidden are applied.
+     *
      * @return array<string, mixed>
      */
     public static function transform(Model $model): array
@@ -17,67 +20,22 @@ final class ReadableArrayTransformer
         return array_merge(
             self::transformAttributes($model),
             self::transformRelations($model),
-            self::transformAppends($model),
         );
     }
 
     /**
-     * @return array<string, string>
+     * Same rule as Eloquent: a key is kept when it is in $visible (if $visible is not empty) and not in $hidden.
      */
-    private static function getValidColumns(Model $model): array
+    private static function isArrayable(Model $model, string $key): bool
     {
-        if (! defined($model::class . '::COLUMNS')) {
-            return [];
+        if (in_array($key, $model->getHidden(), true)) {
+            return false;
         }
 
-        $columns = constant($model::class . '::COLUMNS');
+        $visible = $model->getVisible();
 
-        if (! is_array($columns)) {
-            return [];
-        }
-
-        return array_filter(
-            $columns,
-            fn ($value, $key): bool => is_string($value) && is_string($key),
-            ARRAY_FILTER_USE_BOTH,
-        );
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private static function getVisibleAttributes(Model $model): array
-    {
-        return array_filter(
-            $model->getAttributes(),
-            fn ($key): bool => ! in_array($key, $model->getHidden(), true),
-            ARRAY_FILTER_USE_KEY,
-        );
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private static function transformAppends(Model $model): array
-    {
-        $appends = $model->getAppends();
-
-        if ([] === $appends) {
-            return [];
-        }
-
-        /** @var array<string, mixed> $result */
-        $result = collect($appends)
-            ->mapWithKeys(function (mixed $key) use ($model): array {
-                if (! is_string($key)) {
-                    return [];
-                }
-
-                return [$key => $model->getAttribute($key)];
-            })
-            ->toArray();
-
-        return $result;
+        return [] === $visible
+            || in_array($key, $visible, true);
     }
 
     /**
@@ -85,21 +43,20 @@ final class ReadableArrayTransformer
      */
     private static function transformAttributes(Model $model): array
     {
-        $columns = self::getValidColumns($model);
+        $attributes = $model->attributesToArray();
+        $columns    = ColumnResolver::columns($model::class);
 
         if ([] === $columns) {
-            return self::getVisibleAttributes($model);
+            return $attributes;
         }
 
         /** @var array<string, string> $reverseColumns */
         $reverseColumns = array_flip($columns);
+        $result         = [];
 
-        /** @var array<string, mixed> $result */
-        $result = collect(self::getVisibleAttributes($model))
-            ->mapWithKeys(fn (mixed $value, string $dbColumn): array => [
-                $reverseColumns[$dbColumn] ?? $dbColumn => $value,
-            ])
-            ->toArray();
+        foreach ($attributes as $dbColumn => $value) {
+            $result[$reverseColumns[$dbColumn] ?? $dbColumn] = $value;
+        }
 
         return $result;
     }
@@ -138,17 +95,22 @@ final class ReadableArrayTransformer
      */
     private static function transformRelations(Model $model): array
     {
-        /** @var array<string, mixed> $result */
-        $result = collect($model->getRelations())
-            ->filter()
-            ->mapWithKeys(function (mixed $relation, string $name): array {
-                if (! $relation instanceof Model && ! $relation instanceof Collection) {
-                    return [];
-                }
+        $result = [];
 
-                return [$name => self::transformRelation($relation)];
-            })
-            ->toArray();
+        foreach ($model->getRelations() as $name => $relation) {
+            if (
+                ! $relation instanceof Model
+                && ! $relation instanceof Collection
+            ) {
+                continue;
+            }
+
+            if (! self::isArrayable($model, (string) $name)) {
+                continue;
+            }
+
+            $result[(string) $name] = self::transformRelation($relation);
+        }
 
         return $result;
     }

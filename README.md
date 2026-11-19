@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://gitlab.com/zairakai/php-packages/laravel-eloquent/-/raw/main/assets/icon.png" alt="Laravel Eloquent" width="160">
+</p>
+
 # zairakai/laravel-eloquent
 
 [![Main][pipeline-main-badge]][pipeline-main-link]
@@ -23,87 +27,55 @@ Eloquent base classes and helpers for safer column mapping, automatic table dete
 
 ## Features
 
-- **Column mapping** — map logical names to physical database column names via a `COLUMNS` constant
-- **Relation mapping** — map logical names to Eloquent relationship methods via a `RELATIONS` constant
-- **Scope mapping** — map logical names to Eloquent scope methods via a `SCOPES` constant
-- **Automatic table detection** — derives table name from class name and namespace, no configuration needed
-- **Primary key detection** — resolves from `PRIMARY_KEY` constant or `COLUMNS['id']`, defaults to `'id'`
-- **Deprecated column tracking** — redirect renamed columns via `COLUMNS_DELETED` with automatic log warnings
-- **Safe JSON serialization** — `toJson()`, `jsonSerialize()`, and `toReadableArray()` use logical column names
-- **Transparent Eloquent API** — `fill()`, `getAttribute()`, `setAttribute()`, `isFillable()` resolve column names automatically
-- **`BaseModel`** — ready-to-extend abstract model with all features pre-configured
-- **`BasePivot`** — ready-to-extend abstract pivot class, non-incrementing by default
-- **`BaseTable` trait** — use all features in any existing model without changing its base class
-- **Configurable logging** — channel, level, backtrace depth, and per-model exclusions via `config/laravel-eloquent.php`
-- **`eloquent:convert` command** — detect and convert existing `Model`/`Pivot` classes to `BaseModel`/`BasePivot`
-- **Published stubs** — `model.stub`, `model.pivot.stub`, `model.plain.stub` for `make:model`
+- **Column mapping**: use logical names in your code, the model reads and writes the physical columns (`COLUMNS`).
+- **Automatic table and primary key**: derived from the class and its folder, with explicit overrides.
+- **Deprecated column tracking**: redirect a renamed column, with a log line (`COLUMNS_DELETED`).
+- **Safe JSON**: `toJson()` and `toReadableArray()` follow the rules of `toArray()` and use logical names.
+- **`BaseModel`, `BasePivot` and the `BaseTable` trait**: the same behavior on a new class or an existing model.
+- **`eloquent:convert`**: converts existing `Model` and `Pivot` classes.
+- **Opt-in short-lived query cache** and **configurable logging**.
 
----
+## Requirements
+
+PHP 8.4 or higher and Laravel 12 or 13 (`illuminate/database` and `illuminate/support`).
 
 ## Install
 
 ```bash
 composer require zairakai/laravel-eloquent
+php artisan vendor:publish --tag=laravel-eloquent-config   # optional
 ```
 
----
-
 ## Usage
-
-### Extend BaseModel
 
 ```php
 use Zairakai\LaravelEloquent\Models\BaseModel;
 
 class User extends BaseModel
 {
-    public const string ROUTE_PARAM = 'user';
-
-    public const array COLUMNS = [
+    public const COLUMNS = [
         'id'    => 'user_id',
         'email' => 'user_email',
         'name'  => 'full_name',
     ];
-
-    public const array RELATIONS = [
-        'roles' => 'roles',
-    ];
-
-    public const array SCOPES = [
-        'suspended' => 'scopeSuspended',
-    ];
 }
 
-// Eloquent methods use logical names transparently
 User::where('email', 'alice@example.com')->first();
 $user->fill(['name' => 'Alice']);
 $user->getAttribute('email');
-
-// Resolution helpers
-User::resolveColumn('email');    // 'user_email'
-User::resolveRelation('roles');  // 'roles'
-User::resolveScope('suspended'); // 'scopeSuspended'
 ```
 
-### Extend BasePivot
+<details>
+<summary>Models, pivots and the trait</summary>
 
-```php
-use Zairakai\LaravelEloquent\Models\BasePivot;
+| Class | Extends | For |
+| :--- | :--- | :--- |
+| `BaseModel` | `Model` | models |
+| `BaseAuthenticatable` | `Illuminate\Foundation\Auth\User` | models that log in (users, admins) |
+| `BasePivot` | `Pivot` | pivots of `belongsToMany`, non-incrementing |
+| `BaseMorphPivot` | `MorphPivot` | pivots of `morphToMany`, non-incrementing |
 
-class RoleUser extends BasePivot
-{
-    public const TABLE_NAME = 'role_user';
-
-    public const COLUMNS = [
-        'role_id' => 'fk_role',
-        'user_id' => 'fk_user',
-    ];
-}
-```
-
-`BasePivot` is non-incrementing by default (`$incrementing = false`).
-
-### Use the trait on an existing model
+All of them use the `BaseTable` trait, which also gives `getIntKey()` and `getStringKey()`: the primary key as an `int` or a `string`, for static analysis. To keep another base class (a model of a vendor package, for example), use the trait yourself:
 
 ```php
 use Illuminate\Database\Eloquent\Model;
@@ -113,119 +85,136 @@ class Post extends Model
 {
     use BaseTable;
 
-    public const COLUMNS = [
-        'id'    => 'post_id',
-        'title' => 'post_title',
-    ];
+    public const COLUMNS = ['id' => 'post_id', 'title' => 'post_title'];
+}
+
+class RoleUser extends BasePivot
+{
+    public const TABLE_NAME = 'role_user';
+
+    public const COLUMNS = ['role_id' => 'fk_role', 'user_id' => 'fk_user'];
 }
 ```
 
-### Table name resolution
+</details>
 
-The table name is derived automatically. You can override it with `TABLE_NAME`:
+<details>
+<summary>Columns, relations and scopes</summary>
+
+`fill()`, `getAttribute()`, `setAttribute()` and `isFillable()` resolve a logical name to its column. A key that is not in `COLUMNS` is used as it is, and a key that is not a string goes to Eloquent unchanged.
+
+`RELATIONS` and `SCOPES` are **resolution helpers only**: they give the name of a relation method or of a scope method for a logical name. They do not change `$model->roles`, `with('roles')` or the call of a scope.
 
 ```php
-// App\Models\User → users
-// App\Models\BlogPost → blog_posts
-// App\Models\Shop\Product → shop_products  (namespace prefix)
-
-class Invoice extends BaseModel
-{
-    public const TABLE_NAME = 'billing_invoices'; // explicit override
-}
+User::resolveColumn('email');    // 'user_email'
+User::resolveRelation('roles');  // the RELATIONS entry, or 'roles'
+User::resolveScope('suspended'); // the SCOPES entry, or 'suspended'
 ```
 
-### Primary key resolution
-
-Resolution order: `PRIMARY_KEY` constant → `COLUMNS['id']` value → `'id'` fallback.
+Rename a column and keep the old key in `COLUMNS_DELETED` to redirect legacy code, with a log line:
 
 ```php
-class Order extends BaseModel
-{
-    public const PRIMARY_KEY = 'order_uuid';
-}
-
-class Product extends BaseModel
-{
-    public const COLUMNS = [
-        'id' => 'product_id', // resolved as primary key
-    ];
-}
+public const COLUMNS         = ['id' => 'user_id', 'username' => 'login_name'];
+public const COLUMNS_DELETED = ['login' => 'username']; // 'login' resolves to 'login_name'
 ```
 
-### Deprecated column tracking
+</details>
 
-Rename a column in `COLUMNS` and keep the old key in `COLUMNS_DELETED` to redirect legacy code
-with a log warning instead of silently breaking:
+<details>
+<summary>Table name and primary key</summary>
+
+Every folder under `App\Models` segments the models: the folders, in lowercase and joined by `_`, are the prefix of the table name (`App` and `Models` are ignored). `TABLE_NAME` overrides it.
 
 ```php
-class User extends BaseModel
-{
-    public const COLUMNS = [
-        'id'       => 'user_id',
-        'username' => 'login_name', // renamed column
-    ];
-
-    public const COLUMNS_DELETED = [
-        'login' => 'username', // 'login' → redirects to 'username' + logs a warning
-    ];
-}
-
-$user->getAttribute('login'); // resolves to 'login_name', logs deprecation warning
+// App\Models\User                  -> users
+// App\Models\BlogPost              -> blog_posts
+// App\Models\Twitch\User           -> twitch_users
+// App\Models\Auth\User             -> auth_users
+// App\Models\Twitch\Chat\Message  -> twitch_chat_messages
 ```
 
-### Publish configuration
+The primary key is, in this order: the `PRIMARY_KEY` constant, the value of `COLUMNS['id']`, then `'id'`.
 
-```bash
-php artisan vendor:publish --tag=laravel-eloquent-config
-```
+</details>
 
-Key options in `config/laravel-eloquent.php`:
+<details>
+<summary>JSON serialization</summary>
+
+`toReadableArray()` is what `toArray()` gives, with logical names: casts, dates, accessors of `$appends`, `$visible` and `$hidden` apply, to the attributes and to the relations. `toJson()` and `jsonSerialize()` use it, and `toJson()` throws a `JsonEncodingException` when the encoding fails, as Eloquent does.
+
+</details>
+
+<details>
+<summary>Configuration and logging</summary>
+
+Key options of `config/laravel-eloquent.php`:
 
 | Key | Default | Description |
 | :--- | :--- | :--- |
-| `logging.enabled` | `true` | Enable/disable all column resolution logging. |
-| `logging.channel` | `null` | Log channel (uses default Laravel channel if null). |
-| `logging.levels.deprecated` | `'warning'` | Log level for deprecated column access. |
-| `logging.levels.missing` | `'info'` | Log level for columns not found in `COLUMNS`. |
-| `logging.include_backtrace` | `true` | Include call backtrace in log entries. |
-| `logging.backtrace_depth` | `5` | Number of stack frames in the backtrace. |
-| `logging.excluded_models` | `[]` | Model classes excluded from logging. |
+| `logging.enabled` | `true` | Turn the logging of the column resolution on or off. |
+| `logging.channel` | `null` | Log channel (the default channel when null). |
+| `logging.levels.deprecated` | `'warning'` | Level for a deprecated column. |
+| `logging.levels.missing` | `'info'` | Level for a column that is not in `COLUMNS`. |
+| `logging.include_backtrace` | `true` | Add a backtrace to the log lines. |
+| `logging.backtrace_depth` | `5` | Frames of the backtrace. |
+| `logging.excluded_models` | `[]` | Models left out of the logging. |
+| `logging.once` | `true` | One line per process for the same type, model and column, instead of one per instance or access. |
+| `request_cache.enabled` | `false` | Turn the short-lived query cache on. |
+| `request_cache.ttl` | `1` | Seconds an entry is kept. `0` turns the cache off. |
 
-### Publish stubs
+Environment variables: `ELOQUENT_LOGGING_ENABLED`, `ELOQUENT_LOGGING_CHANNEL`, `ELOQUENT_LOG_LEVEL_DEPRECATED`, `ELOQUENT_LOG_LEVEL_MISSING`, `ELOQUENT_LOGGING_BACKTRACE`, `ELOQUENT_LOGGING_BACKTRACE_DEPTH`, `ELOQUENT_LOGGING_ONCE`, `ELOQUENT_REQUEST_CACHE` and `ELOQUENT_REQUEST_CACHE_TTL`.
+
+</details>
+
+<details>
+<summary>Short-lived query cache</summary>
+
+Off by default. With `ELOQUENT_REQUEST_CACHE=true`, identical `SELECT` queries (same connection, SQL and bindings) are served from the `array` cache store for `request_cache.ttl` seconds (1 by default).
+
+- It applies to every query of the `mysql`, `pgsql`, `sqlite` and `sqlsrv` connections, not to some models only.
+- The entries expire by themselves, in a long-lived process too. Laravel Octane also flushes the `array` store before each request (listener `FlushArrayCache`); a queue worker, Horizon or `schedule:work` does not, so only the TTL limits the age of an entry there.
+- **A write clears nothing**: a query that repeats within the TTL after an `insert`, `update` or `delete` reads the cached result. Keep the TTL short.
+- A locked read (`lockForUpdate`, `sharedLock`) is never cached.
+- Eager loading (`with()`) and `Model::preventLazyLoading()` remove most repeated queries at the source: prefer them.
+
+</details>
+
+<details>
+<summary>Stubs</summary>
 
 ```bash
 php artisan vendor:publish --tag=laravel-eloquent-stubs
 ```
 
-Published stubs: `stubs/model.stub`, `stubs/model.pivot.stub`, `stubs/model.plain.stub`.
+The stubs are published in the `stubs` folder of the application, where Laravel reads them before its own:
 
-### Convert existing models
+- `model.stub` is used by `make:model` and extends `BaseModel`;
+- `model.pivot.stub` is used by `make:model --pivot` and extends `BasePivot`;
+- `model.morph-pivot.stub` is used by `make:model --morph-pivot` and extends `BaseMorphPivot`;
 
-Detect and convert all `Model` / `Pivot` classes in your `app/Models` directory:
+</details>
+
+<details>
+<summary>Convert existing models</summary>
 
 ```bash
-# Preview changes without modifying files
-php artisan eloquent:convert --dry-run
-
-# Convert with confirmation prompt
-php artisan eloquent:convert
-
-# Convert a custom path without confirmation
-php artisan eloquent:convert --path=app/Domain/Models --force
+php artisan eloquent:convert --dry-run                    # preview, nothing is written
+php artisan eloquent:convert                              # asks for confirmation
+php artisan eloquent:convert --path=app/Domain --force    # another folder, no question
 ```
 
-The command replaces `extends Model` with `extends BaseModel` and `extends Pivot` with
-`extends BasePivot`, updates imports, and removes any manual `use BaseTable` statements.
+It replaces `extends Model`, `extends Pivot` and `extends MorphPivot` with `BaseModel`, `BasePivot` and `BaseMorphPivot`, updates the imports and removes `use BaseTable`. An import that the file still uses (`Model::unguard()`, a type hint) stays.
 
----
+The converted code is checked before it is written: a file whose result would not be valid PHP is listed as `skipped` and left as it is. An empty `--path` falls back to `app/Models`. The command rewrites files in place: commit your models first.
+
+</details>
 
 ## Development
 
 ```bash
 make quality        # pint + phpstan + rector + insights + markdownlint + shellcheck
 make quality-fast   # pint + phpstan + markdownlint
-make test           # phpunit / pest
+make test           # phpunit
 ```
 
 ---

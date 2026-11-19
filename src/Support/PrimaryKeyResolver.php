@@ -7,11 +7,16 @@ namespace Zairakai\LaravelEloquent\Support;
 final class PrimaryKeyResolver
 {
     /**
+     * @var array<string, string>
+     */
+    private static array $resolved = [];
+
+    /**
      * @param class-string $class
      */
     public static function resolve(string $class): string
     {
-        return self::fromConstant($class)
+        return self::$resolved[$class] ??= ClassConstants::string($class, 'PRIMARY_KEY')
             ?? self::fromColumns($class)
             ?? 'id';
     }
@@ -21,33 +26,10 @@ final class PrimaryKeyResolver
      */
     private static function fromColumns(string $class): ?string
     {
-        if (! defined("{$class}::COLUMNS")) {
-            return null;
-        }
+        $id = ClassConstants::array($class, 'COLUMNS')['id'] ?? null;
 
-        /** @var array<string, string>|mixed $columns */
-        $columns = constant("{$class}::COLUMNS");
-
-        if (! is_array($columns)) {
-            return null;
-        }
-
-        return isset($columns['id']) && is_string($columns['id'])
-            ? $columns['id']
+        return is_string($id)
+            ? $id
             : null;
-    }
-
-    /**
-     * @param class-string $class
-     */
-    private static function fromConstant(string $class): ?string
-    {
-        if (! defined("{$class}::PRIMARY_KEY")) {
-            return null;
-        }
-
-        $value = constant("{$class}::PRIMARY_KEY");
-
-        return is_string($value) && '' !== $value ? $value : null;
     }
 }
