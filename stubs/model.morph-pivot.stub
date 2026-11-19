@@ -4,15 +4,17 @@ declare(strict_types=1);
 
 namespace {{ namespace }};
 
-use Illuminate\Database\Eloquent\Model;
-use Zairakai\LaravelEloquent\Traits\BaseTable;
+use Zairakai\LaravelEloquent\Models\BaseMorphPivot;
 
 /**
- * {{ class }} Model.
+ * {{ class }} Morph Pivot Model.
  */
-class {{ class }} extends Model
+class {{ class }} extends BaseMorphPivot
 {
-    use BaseTable;
+    /**
+     * The table associated with the morph pivot.
+     */
+    public const TABLE_NAME = '{{ table }}';
 
     /**
      * Column mapping: Application keys => Database columns.
@@ -20,7 +22,7 @@ class {{ class }} extends Model
      * @var array<string, string>
      */
     public const COLUMNS = [
-        'id' => 'id',
+        //
     ];
 
     /**
@@ -29,15 +31,6 @@ class {{ class }} extends Model
      * @var array<int, string>
      */
     protected $fillable = [
-        //
-    ];
-
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var array<int, string>
-     */
-    protected $hidden = [
         //
     ];
 

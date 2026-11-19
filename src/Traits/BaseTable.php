@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Zairakai\LaravelEloquent\Traits;
 
+use Illuminate\Database\Eloquent\JsonEncodingException;
+use Zairakai\LaravelEloquent\Support\ClassConstants;
 use Zairakai\LaravelEloquent\Support\ColumnResolver;
 use Zairakai\LaravelEloquent\Support\LoggingService;
 use Zairakai\LaravelEloquent\Support\PrimaryKeyResolver;
@@ -40,29 +42,60 @@ trait BaseTable
     }
 
     /**
-     * @param array<string,mixed> $attributes
+     * @param array<array-key,mixed> $attributes
      *
      * @return $this
      */
     public function fill(array $attributes)
     {
+        /** @var array<string, mixed> $transformed */
         $transformed = [];
 
+        // PHP turns a numeric string key into an int: cast it back, the resolver reads strings
         foreach ($attributes as $key => $value) {
-            $transformed[static::resolveColumn($key)] = $value;
+            $transformed[static::resolveColumn((string) $key)] = $value;
         }
 
         return parent::fill($transformed);
     }
 
+    /**
+     * @phpstan-param mixed $key
+     */
     public function getAttribute(mixed $key): mixed
     {
-        return parent::getAttribute(static::resolveColumn($key));
+        // Eloquent passes a key that is not a string too (a numeric array key): it goes to the parent as it is
+        // @phpstan-ignore-next-line
+        return parent::getAttribute(is_string($key) ? static::resolveColumn($key) : $key);
     }
 
     public function getColumn(string $key): string
     {
         return static::resolveColumn($key);
+    }
+
+    /**
+     * The primary key as an int (0 when it is not a scalar): narrows the mixed getKey() for static analysis.
+     */
+    public function getIntKey(): int
+    {
+        $key = $this->getKey();
+
+        return is_scalar($key)
+            ? (int) $key
+            : 0;
+    }
+
+    /**
+     * The primary key as a string ('' when it is not a scalar): narrows the mixed getKey() for static analysis.
+     */
+    public function getStringKey(): string
+    {
+        $key = $this->getKey();
+
+        return is_scalar($key)
+            ? (string) $key
+            : '';
     }
 
     public function initializeBaseTable(): void
@@ -72,9 +105,14 @@ trait BaseTable
         $this->logMissingColumns();
     }
 
+    /**
+     * @phpstan-param mixed $key
+     */
     public function isFillable(mixed $key): bool
     {
-        return parent::isFillable(static::resolveColumn($key));
+        // Eloquent passes a key that is not a string too (a numeric array key): it goes to the parent as it is
+        // @phpstan-ignore-next-line
+        return parent::isFillable(is_string($key) ? static::resolveColumn($key) : $key);
     }
 
     /**
@@ -85,16 +123,25 @@ trait BaseTable
         return $this->toReadableArray();
     }
 
+    /**
+     * @phpstan-param mixed $key
+     */
     public function setAttribute(mixed $key, mixed $value): mixed
     {
-        return parent::setAttribute(static::resolveColumn($key), $value);
+        // Eloquent passes a key that is not a string too (a numeric array key): it goes to the parent as it is
+        // @phpstan-ignore-next-line
+        return parent::setAttribute(is_string($key) ? static::resolveColumn($key) : $key, $value);
     }
 
     public function toJson($options = 0): string
     {
         $json = json_encode($this->jsonSerialize(), $options);
 
-        return false === $json ? '{}' : $json;
+        if (false === $json) {
+            throw JsonEncodingException::forModel($this, json_last_error_msg());
+        }
+
+        return $json;
     }
 
     /**
@@ -117,9 +164,13 @@ trait BaseTable
 
     private function logMissingColumns(): void
     {
-        $class = static::class;
+        $class   = static::class;
+        $columns = ClassConstants::find($class, 'COLUMNS');
 
-        if (! defined("{$class}::COLUMNS") || constant("{$class}::COLUMNS") === []) {
+        if (
+            null  === $columns
+            || [] === $columns
+        ) {
             LoggingService::missingColumns($class);
         }
     }

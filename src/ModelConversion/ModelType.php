@@ -6,6 +6,7 @@ namespace Zairakai\LaravelEloquent\ModelConversion;
 
 enum ModelType: string
 {
-    case MODEL = 'Model';
-    case PIVOT = 'Pivot';
+    case MODEL       = 'Model';
+    case MORPH_PIVOT = 'MorphPivot';
+    case PIVOT       = 'Pivot';
 }

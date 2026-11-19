@@ -122,25 +122,54 @@ return [
         |
         */
         'excluded_models' => [],
+
+        /*
+        | -------------------------------------------------------------------------
+        | Log Once
+        | -------------------------------------------------------------------------
+        |
+        | When enabled, a message is logged once per process for the same type,
+        | model and column. Without it, every instance of a model without
+        | COLUMNS, and every access to a deprecated column, writes a line.
+        |
+        | In a long-lived process (Octane, queue worker) "once" lasts as long as
+        | the process.
+        |
+        | Default: true
+        |
+        */
+        'once' => env('ELOQUENT_LOGGING_ONCE', true),
     ],
 
     /*
     | -------------------------------------------------------------------------
-    | Request-scoped Query Cache
+    | Short-lived Query Cache
     | -------------------------------------------------------------------------
     |
-    | When enabled, identical SELECT queries are cached for the duration of the
-    | current request using the array cache store. Duplicate queries (e.g. eager
-    | loading the same relation multiple times) hit the cache instead of the DB.
+    | When enabled, identical SELECT queries (same connection, SQL and bindings)
+    | are cached for a few seconds in the array cache store: duplicate queries
+    | (for example the same relation loaded several times) hit the cache
+    | instead of the database. It applies to every query of the connections
+    | mysql, pgsql, sqlite and sqlsrv, not to some models only.
     |
-    | Works correctly in both PHP-FPM (fresh per request) and Laravel Octane
-    | (array store is flushed between requests automatically).
+    | The entries expire after "ttl" seconds, even in a long-lived process. A
+    | locked read (lockForUpdate, sharedLock) is never cached. Nothing is
+    | cleared on a write: a query that repeats within the TTL after a write
+    | reads the cached result, so keep the TTL short (the original
+    | implementation used 1 second).
     |
-    | Default: false — opt-in per project.
+    | Laravel Octane flushes the array store before each request. A queue
+    | worker, Horizon or schedule:work does not: only the TTL limits the age of
+    | an entry there.
+    |
+    | Default: false, opt-in per project.
     |
     */
 
     'request_cache' => [
         'enabled' => env('ELOQUENT_REQUEST_CACHE', false),
+
+        // Seconds an entry is kept. 0 or less turns the cache off.
+        'ttl' => (int) env('ELOQUENT_REQUEST_CACHE_TTL', 1),
     ],
 ];
