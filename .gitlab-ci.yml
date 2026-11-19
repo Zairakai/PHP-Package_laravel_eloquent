@@ -1,6 +1,5 @@
-# ================================
 # GITLAB CI/CD PIPELINE
-# ================================
+# ================
 # Pipeline généré par zairakai/laravel-dev-tools.
 # Hérite du template complet — seules les variables propres à ce projet
 # sont définies ici.
@@ -11,7 +10,7 @@
 
 include:
   - project: 'zairakai/php-packages/laravel-dev-tools'
-    ref: 4.12.0
+    ref: 5.5.0
     file: '.gitlab/ci/pipeline-php-package.yml'
 
 variables:
