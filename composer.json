@@ -40,12 +40,12 @@
         "php": "^8.4",
         "illuminate/database": "^12.0 || ^13.0",
         "illuminate/support": "^12.0 || ^13.0",
-        "laravel/framework": "^12.0 || ^13.40"
+        "laravel/framework": "^12.0 || ^13.44.1"
     },
     "require-dev": {
-        "ergebnis/composer-normalize": "^2.56",
+        "ergebnis/composer-normalize": "^2.59",
         "orchestra/testbench": "^10.0 || ^11.3",
-        "phpunit/phpunit": "^12.5.43",
+        "phpunit/phpunit": "^12.5.45",
         "zairakai/laravel-dev-tools": "^5.5"
     },
     "suggest": {
