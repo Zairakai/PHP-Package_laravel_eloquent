@@ -43,10 +43,10 @@
         "laravel/framework": "^12.0 || ^13.40"
     },
     "require-dev": {
-        "ergebnis/composer-normalize": "^2.56",
+        "ergebnis/composer-normalize": "^2.59",
         "orchestra/testbench": "^10.0 || ^11.3",
-        "phpunit/phpunit": "^12.5.43",
-        "zairakai/laravel-dev-tools": "^5.5"
+        "phpunit/phpunit": "^12.5.45",
+        "zairakai/laravel-dev-tools": "^5.6"
     },
     "suggest": {
         "ergebnis/composer-normalize": "Automated composer.json normalization"
