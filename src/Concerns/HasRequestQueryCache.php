@@ -13,6 +13,9 @@ use Zairakai\LaravelEloquent\Connections\RequestCacheQueryBuilder;
  */
 trait HasRequestQueryCache
 {
+    /**
+     * The query builder of the connection: a RequestCacheQueryBuilder, with the grammar and the post processor of the connection.
+     */
     public function query(): Builder
     {
         return new RequestCacheQueryBuilder(

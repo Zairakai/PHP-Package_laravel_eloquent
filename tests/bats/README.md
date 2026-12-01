@@ -1,4 +1,4 @@
-# BATS Tests — laravel-eloquent
+# BATS Tests - laravel-eloquent
 
 This directory contains BATS (Bash Automated Testing System) tests for validating the package structure and tooling integration.
 
@@ -17,12 +17,12 @@ tests/bats/
 
 ## Test Coverage
 
-### Unit — `package-structure.bats` (24 tests)
+### Unit - `package-structure.bats` (24 tests)
 
 Validates package metadata, directory structure, source files, autoload configuration,
 service provider registration, runtime dependencies, and required config files.
 
-### Integration — `composer-scripts.bats` (9 tests)
+### Integration - `composer-scripts.bats` (9 tests)
 
 Validates that composer scripts are defined, dev-tools are installed,
 `phpunit.xml` is a copy (not a symlink), the git repository exists,

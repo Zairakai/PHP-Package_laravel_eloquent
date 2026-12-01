@@ -14,28 +14,48 @@ use Zairakai\LaravelEloquent\Support\RelationResolver;
 use Zairakai\LaravelEloquent\Support\ScopeResolver;
 use Zairakai\LaravelEloquent\Support\TableNameResolver;
 
+/**
+ * What the models of the package share (BaseModel, BasePivot and the models that use the trait): the column, relation and scope names
+ * from the constants of the class (COLUMNS, RELATIONS, SCOPES), the table and the primary key found by the resolvers, and the JSON
+ * with the logical names.
+ */
 trait BaseTable
 {
+    /**
+     * The name of the primary key column: PRIMARY_KEY, else the column mapped for `id`, else `id`.
+     */
     public static function getPrimaryKeyName(): string
     {
         return PrimaryKeyResolver::resolve(static::class);
     }
 
+    /**
+     * The name of the table: TABLE_NAME, else the plural snake case of the class name with the folders as a prefix.
+     */
     public static function getTableName(): string
     {
         return TableNameResolver::resolve(static::class);
     }
 
+    /**
+     * The name in the database of a logical column name (the key itself when it is not mapped).
+     */
     public static function resolveColumn(string $key): string
     {
         return ColumnResolver::resolve(static::class, $key);
     }
 
+    /**
+     * The name of the relation method for a logical relation name (the key itself when it is not mapped).
+     */
     public static function resolveRelation(string $key): string
     {
         return RelationResolver::resolve(static::class, $key);
     }
 
+    /**
+     * The name of the scope method for a logical scope name (the key itself when it is not mapped).
+     */
     public static function resolveScope(string $key): string
     {
         return ScopeResolver::resolve(static::class, $key);
@@ -69,6 +89,9 @@ trait BaseTable
         return parent::getAttribute(is_string($key) ? static::resolveColumn($key) : $key);
     }
 
+    /**
+     * The name in the database of a logical column name, as `resolveColumn()` gives it.
+     */
     public function getColumn(string $key): string
     {
         return static::resolveColumn($key);
@@ -98,6 +121,9 @@ trait BaseTable
             : '';
     }
 
+    /**
+     * Sets the table and the primary key of the model when it is built, and logs a model that defines no COLUMNS.
+     */
     public function initializeBaseTable(): void
     {
         $this->initializeTable();
@@ -133,6 +159,9 @@ trait BaseTable
         return parent::setAttribute(is_string($key) ? static::resolveColumn($key) : $key, $value);
     }
 
+    /**
+     * The model as JSON, with the logical column names; a JsonEncodingException when it cannot be encoded.
+     */
     public function toJson($options = 0): string
     {
         $json = json_encode($this->jsonSerialize(), $options);

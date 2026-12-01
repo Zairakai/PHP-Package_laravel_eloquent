@@ -7,6 +7,9 @@ namespace Zairakai\LaravelEloquent\Support;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Turns a model into an array with the logical names of its columns, for `toReadableArray()` and the JSON.
+ */
 final class ReadableArrayTransformer
 {
     /**

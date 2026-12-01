@@ -61,7 +61,7 @@ PHP;
     #[Test]
     public function it_converts_model_when_base_model_import_is_already_present(): void
     {
-        // Model extends Model but already has BasModel import — convertModel() takes the
+        // Model extends Model but already has BasModel import - convertModel() takes the
         // "import already present" branch (line 84: return $content)
         $modelContent = <<<'PHP'
 <?php
@@ -159,7 +159,7 @@ PHP;
     #[Test]
     public function it_converts_pivot_when_base_pivot_import_is_already_present(): void
     {
-        // Pivot extends Pivot but already has BasePivot import — convertPivot() takes the
+        // Pivot extends Pivot but already has BasePivot import - convertPivot() takes the
         // "import already present" branch (line 119: return $content)
         $pivotContent = <<<'PHP'
 <?php

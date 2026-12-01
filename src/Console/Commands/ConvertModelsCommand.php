@@ -9,6 +9,11 @@ use Illuminate\Support\Facades\File;
 use Zairakai\LaravelEloquent\ModelConversion\ModelConversionService;
 use Zairakai\LaravelEloquent\ModelConversion\ModelType;
 
+/**
+ * The command `eloquent:convert`: it finds the models that extend Model, Pivot or MorphPivot in a folder (`--path`, app/Models by
+ * default) and makes them extend BaseModel, BasePivot or BaseMorphPivot. It asks before it writes, unless `--force` is given;
+ * `--dry-run` lists the conversions and writes nothing.
+ */
 class ConvertModelsCommand extends Command
 {
     protected $description = 'Convert existing Eloquent models to use BaseModel/BasePivot';
@@ -24,6 +29,9 @@ class ConvertModelsCommand extends Command
         parent::__construct();
     }
 
+    /**
+     * Runs the command: it returns a failure when the folder does not exist, and a success otherwise, with the number of models converted.
+     */
     public function handle(): int
     {
         $path   = $this->resolvePath();
