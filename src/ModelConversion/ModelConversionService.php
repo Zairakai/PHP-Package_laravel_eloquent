@@ -8,6 +8,9 @@ use Illuminate\Support\Facades\File;
 use ParseError;
 use Symfony\Component\Finder\Finder;
 
+/**
+ * Finds the models to convert in a folder (`analyze()`) and writes the converted files (`convert()`).
+ */
 final readonly class ModelConversionService
 {
     public function __construct(

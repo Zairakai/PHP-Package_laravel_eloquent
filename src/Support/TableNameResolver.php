@@ -6,6 +6,10 @@ namespace Zairakai\LaravelEloquent\Support;
 
 use Illuminate\Support\Str;
 
+/**
+ * The table of a model: its constant TABLE_NAME, else the plural snake case of the class name, prefixed by the folders under
+ * App\Models (Twitch\Chat\Message gives twitch_chat_messages).
+ */
 final class TableNameResolver
 {
     /**

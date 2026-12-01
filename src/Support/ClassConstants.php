@@ -41,6 +41,9 @@ final class ClassConstants
         return self::$cache[$class][$name];
     }
 
+    /**
+     * The value of the constant when it is a string that is not empty, else null.
+     */
     public static function string(string $class, string $name): ?string
     {
         $value = self::find($class, $name);

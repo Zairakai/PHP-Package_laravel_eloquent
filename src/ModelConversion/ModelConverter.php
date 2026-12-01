@@ -8,8 +8,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphPivot;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 
+/**
+ * Converts the code of a model: it makes the class extend the base class of the package (BaseModel, BasePivot or BaseMorphPivot),
+ * removes the import of the Eloquent class when nothing else uses it and removes the BaseTable trait, which the base class
+ * already carries.
+ */
 final class ModelConverter
 {
+    /**
+     * The code of the model after the conversion.
+     */
     public function convert(string $content, ModelType $modelType): string
     {
         $base    = $this->baseClass($modelType);
@@ -59,6 +67,10 @@ final class ModelConverter
         return $changes;
     }
 
+    /**
+     * The type of Eloquent class that the code extends (Model, MorphPivot or Pivot), or null when it extends none of them or already
+     * extends the base class of the package.
+     */
     public function detectType(string $content): ?ModelType
     {
         foreach (ModelType::cases() as $modelType) {
