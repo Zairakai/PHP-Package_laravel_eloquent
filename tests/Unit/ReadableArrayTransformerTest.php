@@ -97,7 +97,7 @@ final class ReadableArrayTransformerTest extends TestCase
     {
         $related = new class extends Model
         {
-            // No BaseTable trait — plain Eloquent model
+            // No BaseTable trait - plain Eloquent model
             protected $attributes = ['id' => 99, 'name' => 'plain'];
         };
 
