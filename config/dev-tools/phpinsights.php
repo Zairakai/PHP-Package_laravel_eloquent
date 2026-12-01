@@ -9,7 +9,7 @@ use SlevomatCodingStandard\Sniffs\TypeHints\ParameterTypeHintSniff;
 // For the lists (remove, add, exclude) use the spread operator: array_replace_recursive() replaces by index.
 $baseConfig = require dirname(__DIR__, 2) . '/vendor/zairakai/laravel-dev-tools/config/phpinsights.php';
 
-// BaseTable uses mixed-type magic methods (getAttribute, setAttribute, isFillable) overriding Eloquent parent with mixed parameter — strict type hints cannot apply.
+// BaseTable uses mixed-type magic methods (getAttribute, setAttribute, isFillable) overriding Eloquent parent with mixed parameter - strict type hints cannot apply.
 $baseConfig['config'][ParameterTypeHintSniff::class] = [
     ...($baseConfig['config'][ParameterTypeHintSniff::class] ?? []),
     'exclude' => [
@@ -18,7 +18,7 @@ $baseConfig['config'][ParameterTypeHintSniff::class] = [
     ],
 ];
 
-// ReadableArrayTransformer uses intermediate variable assignments for clarity when building transformed arrays — ReturnAssignment rule is excluded.
+// ReadableArrayTransformer uses intermediate variable assignments for clarity when building transformed arrays - ReturnAssignment rule is excluded.
 $baseConfig['config'][ReturnAssignmentFixer::class] = [
     ...($baseConfig['config'][ReturnAssignmentFixer::class] ?? []),
     'exclude' => [

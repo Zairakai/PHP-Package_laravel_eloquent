@@ -16,8 +16,16 @@ use Zairakai\LaravelEloquent\Console\Commands\ConvertModelsCommand;
 use Zairakai\LaravelEloquent\ModelConversion\ModelConversionService;
 use Zairakai\LaravelEloquent\ModelConversion\ModelConverter;
 
+/**
+ * Registers the package: the config and the stubs to publish (tags `laravel-eloquent`, `laravel-eloquent-config` and
+ * `laravel-eloquent-stubs`), the command `eloquent:convert`, the services of the conversion and, when `request_cache.enabled`
+ * is on, the connections with the query cache.
+ */
 class EloquentServiceProvider extends ServiceProvider
 {
+    /**
+     * Publishes the config and the stubs and registers the command when the application runs in the console, then sets up the query cache.
+     */
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {
@@ -39,6 +47,9 @@ class EloquentServiceProvider extends ServiceProvider
         $this->bootRequestQueryCache();
     }
 
+    /**
+     * Merges the config of the package and registers the converter and the conversion service as singletons.
+     */
     public function register(): void
     {
         $this->mergeConfigFrom(
@@ -52,7 +63,7 @@ class EloquentServiceProvider extends ServiceProvider
 
     /**
      * Register per-driver connection overrides when request cache is enabled.
-     * Uses Connection::resolverFor() — the official Laravel hook for custom connections.
+     * Uses Connection::resolverFor() - the official Laravel hook for custom connections.
      */
     private function bootRequestQueryCache(): void
     {

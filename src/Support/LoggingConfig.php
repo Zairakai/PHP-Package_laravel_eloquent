@@ -9,6 +9,9 @@ namespace Zairakai\LaravelEloquent\Support;
  */
 final class LoggingConfig
 {
+    /**
+     * The number of calls of the backtrace in a log line (`logging.backtrace_depth`, 5 by default).
+     */
     public static function backtraceDepth(): int
     {
         $depth = config('laravel-eloquent.logging.backtrace_depth', 5);
@@ -18,6 +21,9 @@ final class LoggingConfig
             : 5;
     }
 
+    /**
+     * The log channel of the lines (`logging.channel`), or null for the default channel.
+     */
     public static function channel(): ?string
     {
         $channel = config('laravel-eloquent.logging.channel');
@@ -27,6 +33,9 @@ final class LoggingConfig
             : null;
     }
 
+    /**
+     * Whether the package logs at all (`logging.enabled`, on by default).
+     */
     public static function enabled(): bool
     {
         $enabled = config('laravel-eloquent.logging.enabled', true);
@@ -36,6 +45,9 @@ final class LoggingConfig
             : true;
     }
 
+    /**
+     * Whether the model is in `logging.excluded_models`, so that it is not logged.
+     */
     public static function excludes(string $modelClass): bool
     {
         $excluded = config('laravel-eloquent.logging.excluded_models', []);
@@ -47,6 +59,9 @@ final class LoggingConfig
         return in_array($modelClass, $excluded, true);
     }
 
+    /**
+     * Whether a log line carries a backtrace (`logging.include_backtrace`, on by default).
+     */
     public static function includesBacktrace(): bool
     {
         $include = config('laravel-eloquent.logging.include_backtrace', true);
@@ -56,6 +71,9 @@ final class LoggingConfig
             : true;
     }
 
+    /**
+     * The log level of a type of line (`logging.levels.<type>`, "warning" by default).
+     */
     public static function level(string $type): string
     {
         $level = config("laravel-eloquent.logging.levels.{$type}", 'warning');
@@ -65,6 +83,9 @@ final class LoggingConfig
             : 'warning';
     }
 
+    /**
+     * Whether a line is written only once for each model and key (`logging.once`, on by default).
+     */
     public static function once(): bool
     {
         $once = config('laravel-eloquent.logging.once', true);

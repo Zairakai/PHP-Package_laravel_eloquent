@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Zairakai\LaravelEloquent\Support;
 
+/**
+ * Turns the logical name of a column into the name in the database, from the constant COLUMNS of the model. A column of
+ * COLUMNS_DELETED is redirected to its new name, with a log line.
+ */
 final class ColumnResolver
 {
     /**

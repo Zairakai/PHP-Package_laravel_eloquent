@@ -6,6 +6,10 @@ namespace Zairakai\LaravelEloquent\Support;
 
 use Illuminate\Support\Facades\Log;
 
+/**
+ * Writes the log lines of the package (a deprecated column, a model without COLUMNS, a column that is not mapped), on the channel
+ * and at the level that the config sets. With `logging.once`, a line is written once for each model and key.
+ */
 final class LoggingService
 {
     /**
@@ -15,6 +19,9 @@ final class LoggingService
      */
     private static array $logged = [];
 
+    /**
+     * Logs that a column of COLUMNS_DELETED was used, and which column it was redirected to.
+     */
     public static function deprecated(string $modelClass, string $oldKey, string $newKey): void
     {
         if (
@@ -36,6 +43,9 @@ final class LoggingService
         self::log($level, $message, $modelClass);
     }
 
+    /**
+     * Logs that a model defines no COLUMNS.
+     */
     public static function missingColumns(string $modelClass): void
     {
         if (
@@ -52,6 +62,9 @@ final class LoggingService
         self::log($level, $message, $modelClass);
     }
 
+    /**
+     * Logs that a key is not in the COLUMNS of the model, so that the key itself is used.
+     */
     public static function missingMapping(string $modelClass, string $key): void
     {
         if (

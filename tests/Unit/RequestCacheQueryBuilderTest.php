@@ -193,7 +193,7 @@ final class RequestCacheQueryBuilderTest extends TestCase
         $builder1->from('users')->where('id', 1);
         $result1 = $builder1->get()->toArray();
 
-        // Mutate DB — cached result should still be returned
+        // Mutate DB - cached result should still be returned
         $requestCacheSQLiteConnection->table('users')->where('id', 1)->update(['name' => 'Bob']);
 
         $builder2 = new RequestCacheQueryBuilder($requestCacheSQLiteConnection, $requestCacheSQLiteConnection->getQueryGrammar(), $requestCacheSQLiteConnection->getPostProcessor());

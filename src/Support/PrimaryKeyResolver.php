@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Zairakai\LaravelEloquent\Support;
 
+/**
+ * The primary key of a model: its constant PRIMARY_KEY, else the column that COLUMNS maps for `id`, else `id`.
+ */
 final class PrimaryKeyResolver
 {
     /**
