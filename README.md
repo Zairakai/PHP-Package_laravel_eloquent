@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://gitlab.com/zairakai/php-packages/laravel-eloquent/-/raw/main/assets/banner.png" alt="Laravel Eloquent: Eloquent models with column mapping, automatic table names and safe JSON" width="720">
+  <img src="https://gitlab.com/zairakai/php-packages/laravel-eloquent/-/raw/main/assets/banner.png" width="720" alt="Laravel Eloquent: Eloquent models with column mapping, automatic table names and safe JSON" style="display: block; width: 100%; max-width: 720px; margin: 0 auto;">
 </p>
 
 # Laravel Eloquent
@@ -56,7 +56,17 @@ make test           # phpunit
 
 ## Statistics
 
-![Statistics of laravel-eloquent][stats-card]
+<details>
+<summary>Show the statistics</summary>
+
+<p style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 8px; max-width: 888px; margin: 0 auto;">
+  <img src="https://gitlab.com/zairakai/gitlab-profile/-/raw/main/assets/projects/laravel-eloquent.svg" width="440" style="width: 100%; max-width: 440px; justify-self: center;" alt="Statistics of laravel-eloquent" />
+  <img src="https://gitlab.com/zairakai/gitlab-profile/-/raw/main/assets/charts/projects/laravel-eloquent/activity.svg" width="440" style="width: 100%; max-width: 440px; justify-self: center;" alt="Activity of laravel-eloquent" />
+  <img src="https://gitlab.com/zairakai/gitlab-profile/-/raw/main/assets/charts/projects/laravel-eloquent/punch-card.svg" width="440" style="width: 100%; max-width: 440px; justify-self: center;" alt="Punch card of laravel-eloquent" />
+  <img src="https://gitlab.com/zairakai/gitlab-profile/-/raw/main/assets/charts/projects/laravel-eloquent/releases.svg" width="440" style="width: 100%; max-width: 440px; justify-self: center;" alt="Releases of laravel-eloquent" />
+</p>
+
+</details>
 
 ## Contributing
 
@@ -102,4 +112,3 @@ Contributions are welcome. Please read [CONTRIBUTING.md][contributing] for the p
 [contributing]: ./CONTRIBUTING.md
 [docs]: https://laravel-eloquent-daeeae.gitlab.io
 [docs-badge]: https://img.shields.io/badge/docs-online-blue
-[stats-card]: https://gitlab.com/zairakai/gitlab-profile/-/raw/main/assets/projects/laravel-eloquent.svg
