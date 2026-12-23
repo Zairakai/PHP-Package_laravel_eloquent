@@ -73,6 +73,18 @@
         "platform": {
             "php": "8.4.1"
         },
+        "policy": {
+            "advisories": {
+                "ignore-severity": {
+                    "low": {
+                        "on-audit": false
+                    },
+                    "medium": {
+                        "on-audit": false
+                    }
+                }
+            }
+        },
         "preferred-install": "dist",
         "sort-packages": true
     },
